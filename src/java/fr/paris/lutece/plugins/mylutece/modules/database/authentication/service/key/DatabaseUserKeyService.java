@@ -73,6 +73,9 @@ public class DatabaseUserKeyService
      */
     public DatabaseUserKey create( int nUserId )
     {
+        // Only the last key of a user is valid: a new request makes the links of the former mails unusable
+        DatabaseUserKeyHome.removeByIdUser( nUserId );
+
         DatabaseUserKey userKey = new DatabaseUserKey( );
         userKey.setUserId( nUserId );
         userKey.setKey( DatabaseUtils.generateNewKey( ) );

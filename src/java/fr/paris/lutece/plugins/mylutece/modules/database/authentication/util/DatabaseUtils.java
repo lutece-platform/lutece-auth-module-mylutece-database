@@ -56,6 +56,7 @@ public final class DatabaseUtils
      */
     public static String generateNewKey( )
     {
+        // UUID.randomUUID( ) draws its 122 random bits from SecureRandom
         UUID key = UUID.randomUUID( );
 
         return key.toString( );

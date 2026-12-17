@@ -157,6 +157,11 @@
 					réinitialisation.
 				</p>
 				<p>
+					Depuis la version 7.1.0, la page de mot de passe perdu ne change plus le mot de passe : elle envoie
+					seulement un lien où l'utilisateur choisit un nouveau mot de passe. La case "Forcer le changement
+					de mot de passe après une réinitialisation" n'a plus d'effet.
+				</p>
+				<p>
 					Si les paramètres de sécurité avancés sont activés, il est
 					également possible de définir une durée de validité d'un mot de
 					passe. Ainsi, un utilisateur devra obligatoirement changer son mot

@@ -22,3 +22,12 @@ UPDATE core_datastore SET entity_value = 'jsp/site/Portal.jsp?page=mylutecedatab
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM mylutece_database_user_parameter WHERE parameter_key = 'access_failures_max_ip'
 -- comment The failures of a login lock this login only; blocking an address after a number of failures on any logins is off by default (0), the administrator enables it
 INSERT INTO mylutece_database_user_parameter VALUES ('access_failures_max_ip', '0');
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev2.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment The lost password mail no longer holds a new password, only the link to choose one: the paragraph of the former new password is removed from the default mail, and its placeholder from a customized one
+UPDATE core_template SET template_value = REPLACE( template_value, '<p>#i18n{mylutece.email_reinit.content.newPassword} : ${new_password}<br /></p>', '' ) WHERE template_name = 'mylutece_database_mailLostPassword';
+UPDATE core_template SET template_value = REPLACE( template_value, '${new_password!}', '' ) WHERE template_name = 'mylutece_database_mailLostPassword';
+UPDATE core_template SET template_value = REPLACE( template_value, '${new_password}', '' ) WHERE template_name = 'mylutece_database_mailLostPassword';
+UPDATE core_template SET template_value = REPLACE( template_value, '#i18n{mylutece.email_reinit.content.text}', '#i18n{module.mylutece.database.email.lost_password.text}' ) WHERE template_name = 'mylutece_database_mailLostPassword';
+UPDATE mylutece_database_user_parameter SET parameter_value = 'Réinitialisation de votre mot de passe' WHERE parameter_key = 'mail_lost_password_subject' AND parameter_value = 'Votre mot de passe a été réinitialisé';

@@ -41,7 +41,7 @@ INSERT INTO mylutece_database_user_parameter VALUES ('notify_user_password_expir
 INSERT INTO mylutece_database_user_parameter VALUES ('password_expired_mail_sender', 'LUTECE');
 INSERT INTO mylutece_database_user_parameter VALUES ('password_expired_mail_subject', 'Votre mot de passe a expiré');
 INSERT INTO mylutece_database_user_parameter VALUES ('mail_lost_password_sender', 'LUTECE');
-INSERT INTO mylutece_database_user_parameter VALUES ('mail_lost_password_subject', 'Votre mot de passe a été réinitialisé');
+INSERT INTO mylutece_database_user_parameter VALUES ('mail_lost_password_subject', 'Réinitialisation de votre mot de passe');
 INSERT INTO mylutece_database_user_parameter VALUES ('mail_password_encryption_changed_sender', 'LUTECE');
 INSERT INTO mylutece_database_user_parameter VALUES ('mail_password_encryption_changed_subject', 'Votre mot de passe a été réinitialisé');
 

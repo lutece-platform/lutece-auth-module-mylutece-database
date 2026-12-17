@@ -48,7 +48,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.mylutece.business.attribute.AttributeField;
@@ -159,7 +158,6 @@ public class MyLuteceDatabaseApp extends MVCApplication
     private static final String PARAMETER_KEY = "key";
     private static final String PARAMETER_ACTION_VALIDATION_EMAIL = "validation_email_url";
     private static final String PARAMETER_ACTION_VALIDATION_SUCCESS = "validation_success_url";
-    private static final String PARAMETER_FORCE_CHANGE_PASSWORD_REINIT = "force_change_password_reinit";
     private static final String PARAMETER_TIME_BEFORE_ALERT_ACCOUNT = "time_before_alert_account";
     private static final String PARAMETER_MAIL_LOST_PASSWORD_SENDER = "mail_lost_password_sender";
     private static final String PARAMETER_MAIL_LOST_PASSWORD_SUBJECT = "mail_lost_password_subject";
@@ -200,7 +198,6 @@ public class MyLuteceDatabaseApp extends MVCApplication
     private static final String ERROR_SAME_PASSWORD = "error_same_password";
     private static final String ERROR_SYNTAX_EMAIL = "error_syntax_email";
     private static final String ERROR_SENDING_EMAIL = "error_sending_email";
-    private static final String ERROR_UNKNOWN_EMAIL = "error_unknown_email";
     private static final String ERROR_MANDATORY_FIELDS = "error_mandatory_fields";
     private static final String ERROR_LOGIN_ALREADY_EXISTS = "error_login_already_exists";
     private static final String ERROR_CAPTCHA = "error_captcha";
@@ -1917,67 +1914,41 @@ public class MyLuteceDatabaseApp extends MVCApplication
             strError = ERROR_SYNTAX_EMAIL;
         }
 
-        listUser = DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin );
-
-        if ( StringUtils.isBlank( strError ) && CollectionUtils.isEmpty( listUser ) )
-        {
-            strError = ERROR_UNKNOWN_EMAIL;
-        }
-
-        if ( !checkSendingPasswordEmail( ) )
+        // The configuration of the mails is checked before the accounts, so that the answer does not depend on the e-mail
+        if ( StringUtils.isBlank( strError ) && ( !checkSendingPasswordEmail( ) || StringUtils.isBlank( AppPropertiesService.getProperty( PROPERTY_MAIL_HOST ) ) ) )
         {
             strError = ERROR_SENDING_EMAIL;
         }
 
         if ( StringUtils.isBlank( strError ) )
         {
+            // The same answer whether an account has this e-mail or not, and the password is changed only through the link of the mail
+            listUser = DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin );
+
             for ( DatabaseUser user : listUser )
             {
                 if ( user.isActive( ) )
                 {
-                    // make password
-                    String strPassword = SecurityUtils.makePassword( _userParamService, _plugin );
+                    HashMap<String, Object> model = new HashMap<>( );
+                    // Kept empty for a customized mail template that still shows the former new password
+                    model.put( PARAMETER_NEW_PASSWORD, StringUtils.EMPTY );
+                    model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
+                    model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), true ) );
 
-                    // update password
-                    String strEncryptedPassword = strPassword;
+                    DatabaseUserKey key = _userKeyService.create( user.getUserId( ) );
+                    model.put( MARK_REINIT_URL, _userKeyService.getReinitUrl( key.getKey( ), request ) );
 
-                    _databaseService.doModifyPassword( user, strEncryptedPassword, _plugin );
+                    HtmlTemplate template = AppTemplateService
+                            .getTemplateFromStringFtl( DatabaseTemplateService.getTemplateFromKey( PROPERTY_DATABASE_MAIL_LOST_PASSWORD ), _locale, model );
 
-                    if ( SecurityUtils.getBooleanSecurityParameter( _userParamService, plugin, PARAMETER_FORCE_CHANGE_PASSWORD_REINIT ) )
-                    {
-                        _databaseService.doModifyResetPassword( user, Boolean.TRUE, _plugin );
-                    }
+                    ReferenceItem referenceItem = _userParamService.findByKey( PARAMETER_MAIL_LOST_PASSWORD_SENDER, plugin );
+                    String strSender = ( referenceItem == null ) ? StringUtils.EMPTY : referenceItem.getName( );
 
-                    DatabaseUserHome.update( user, _plugin );
+                    referenceItem = _userParamService.findByKey( PARAMETER_MAIL_LOST_PASSWORD_SUBJECT, plugin );
 
-                    String strHost = AppPropertiesService.getProperty( PROPERTY_MAIL_HOST );
+                    String strSubject = ( referenceItem == null ) ? StringUtils.EMPTY : referenceItem.getName( );
 
-                    if ( StringUtils.isBlank( strError ) && StringUtils.isBlank( strHost ) )
-                    {
-                        strError = ERROR_SENDING_EMAIL;
-                    }
-                    else
-                    {
-                        HashMap<String, Object> model = new HashMap<>( );
-                        model.put( PARAMETER_NEW_PASSWORD, strPassword );
-                        model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
-                        model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), true ) );
-
-                        DatabaseUserKey key = _userKeyService.create( user.getUserId( ) );
-                        model.put( MARK_REINIT_URL, _userKeyService.getReinitUrl( key.getKey( ), request ) );
-
-                        HtmlTemplate template = AppTemplateService
-                                .getTemplateFromStringFtl( DatabaseTemplateService.getTemplateFromKey( PROPERTY_DATABASE_MAIL_LOST_PASSWORD ), _locale, model );
-
-                        ReferenceItem referenceItem = _userParamService.findByKey( PARAMETER_MAIL_LOST_PASSWORD_SENDER, plugin );
-                        String strSender = ( referenceItem == null ) ? StringUtils.EMPTY : referenceItem.getName( );
-
-                        referenceItem = _userParamService.findByKey( PARAMETER_MAIL_LOST_PASSWORD_SUBJECT, plugin );
-
-                        String strSubject = ( referenceItem == null ) ? StringUtils.EMPTY : referenceItem.getName( );
-
-                        MailService.sendMailHtml( strEmail, strSender, MailService.getNoReplyEmail( ), strSubject, template.getHtml( ) );
-                    }
+                    MailService.sendMailHtml( strEmail, strSender, MailService.getNoReplyEmail( ), strSubject, template.getHtml( ) );
                 }
             }
 
@@ -2024,20 +1995,17 @@ public class MyLuteceDatabaseApp extends MVCApplication
             strError = ERROR_SYNTAX_EMAIL;
         }
 
-        listUser = DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin );
-
-        if ( StringUtils.isBlank( strError ) && CollectionUtils.isEmpty( listUser ) )
-        {
-            strError = ERROR_UNKNOWN_EMAIL;
-        }
-
-        if ( !checkSendingEmail( PROPERTY_EMAIL_OBJECT_LOST_LOGIN ) )
+        // The configuration of the mails is checked before the accounts, so that the answer does not depend on the e-mail
+        if ( StringUtils.isBlank( strError ) && ( !checkSendingEmail( PROPERTY_EMAIL_OBJECT_LOST_LOGIN )
+                || StringUtils.isBlank( AppPropertiesService.getProperty( PROPERTY_MAIL_HOST ) ) ) )
         {
             strError = ERROR_SENDING_EMAIL;
         }
 
         if ( StringUtils.isBlank( strError ) )
         {
+            listUser = DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin );
+
             for ( DatabaseUser user : listUser )
             {
                 if ( user.isActive( ) )
