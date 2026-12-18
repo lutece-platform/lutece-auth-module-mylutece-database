@@ -31,3 +31,22 @@ UPDATE core_template SET template_value = REPLACE( template_value, '${new_passwo
 UPDATE core_template SET template_value = REPLACE( template_value, '${new_password}', '' ) WHERE template_name = 'mylutece_database_mailLostPassword';
 UPDATE core_template SET template_value = REPLACE( template_value, '#i18n{mylutece.email_reinit.content.text}', '#i18n{module.mylutece.database.email.lost_password.text}' ) WHERE template_name = 'mylutece_database_mailLostPassword';
 UPDATE mylutece_database_user_parameter SET parameter_value = 'Réinitialisation de votre mot de passe' WHERE parameter_key = 'mail_lost_password_subject' AND parameter_value = 'Votre mot de passe a été réinitialisé';
+
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev3.sql dbms:mariadb,mysql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'mylutece_database_key' AND column_name = 'date_creation'
+-- comment The keys of the reinit links get a creation date, so that a key older than the configured validity is refused; the keys created before the upgrade get the date of the upgrade
+ALTER TABLE mylutece_database_key ADD COLUMN date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL;
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev3-postgresql.sql dbms:postgresql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'mylutece_database_key' AND column_name = 'date_creation'
+-- comment PostgreSQL twin of the block above (the schema of the site is read with current_schema())
+ALTER TABLE mylutece_database_key ADD COLUMN date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL;
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev3-hsqldb.sql dbms:hsqldb
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = CURRENT_SCHEMA AND LOWER(table_name) = 'mylutece_database_key' AND LOWER(column_name) = 'date_creation'
+-- comment HSQLDB twin of the block above (HSQLDB stores the names in upper case)
+ALTER TABLE mylutece_database_key ADD COLUMN date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL;

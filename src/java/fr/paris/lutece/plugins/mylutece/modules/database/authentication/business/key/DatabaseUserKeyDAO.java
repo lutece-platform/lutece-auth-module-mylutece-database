@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.key;
 
+import java.sql.Timestamp;
+
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -47,13 +49,13 @@ import jakarta.inject.Named;
 @Named( "mylutece-database.databaseUserKeyDAO" )
 public class DatabaseUserKeyDAO implements IDatabaseUserKeyDAO
 {
-    private static final String SQL_QUERY_SELECT = " SELECT mylutece_database_user_key, mylutece_database_user_id FROM mylutece_database_key WHERE mylutece_database_user_key = ? ";
-    private static final String SQL_QUERY_INSERT = " INSERT INTO mylutece_database_key (mylutece_database_user_key, mylutece_database_user_id) VALUES ( ?,? ) ";
+    private static final String SQL_QUERY_SELECT = " SELECT mylutece_database_user_key, mylutece_database_user_id, date_creation FROM mylutece_database_key WHERE mylutece_database_user_key = ? ";
+    private static final String SQL_QUERY_INSERT = " INSERT INTO mylutece_database_key (mylutece_database_user_key, mylutece_database_user_id, date_creation) VALUES ( ?,?,? ) ";
     private static final String SQL_QUERY_DELETE = " DELETE FROM mylutece_database_key ";
     private static final String SQL_WHERE = " WHERE ";
     private static final String SQL_USER_KEY = " mylutece_database_user_key = ? ";
     private static final String SQL_USER_ID = " mylutece_database_user_id = ? ";
-    private static final String SQL_QUERY_SELECT_BY_LOGIN = " SELECT mdk.mylutece_database_user_key, mdk.mylutece_database_user_id FROM mylutece_database_key mdk LEFT JOIN mylutece_database_user mdu ON (mdu.mylutece_database_user_id = mdk.mylutece_database_user_id) WHERE mdu.login = ? ";
+    private static final String SQL_QUERY_SELECT_BY_LOGIN = " SELECT mdk.mylutece_database_user_key, mdk.mylutece_database_user_id, mdk.date_creation FROM mylutece_database_key mdk LEFT JOIN mylutece_database_user mdu ON (mdu.mylutece_database_user_id = mdk.mylutece_database_user_id) WHERE mdu.login = ? ";
 
     /**
      * {@inheritDoc}
@@ -65,6 +67,7 @@ public class DatabaseUserKeyDAO implements IDatabaseUserKeyDAO
         {
             daoUtil.setString( ++nIndex, userKey.getKey( ) );
             daoUtil.setInt( ++nIndex, userKey.getUserId( ) );
+            daoUtil.setTimestamp( ++nIndex, ( userKey.getDateCreation( ) != null ) ? userKey.getDateCreation( ) : new Timestamp( System.currentTimeMillis( ) ) );
 
             daoUtil.executeUpdate( );
         }
@@ -88,6 +91,7 @@ public class DatabaseUserKeyDAO implements IDatabaseUserKeyDAO
                 userKey = new DatabaseUserKey( );
                 userKey.setKey( daoUtil.getString( ++nIndex ) );
                 userKey.setUserId( daoUtil.getInt( ++nIndex ) );
+                userKey.setDateCreation( daoUtil.getTimestamp( ++nIndex ) );
             }
         }
         return userKey;
@@ -135,6 +139,7 @@ public class DatabaseUserKeyDAO implements IDatabaseUserKeyDAO
                 userKey = new DatabaseUserKey( );
                 userKey.setKey( daoUtil.getString( ++nIndex ) );
                 userKey.setUserId( daoUtil.getInt( ++nIndex ) );
+                userKey.setDateCreation( daoUtil.getTimestamp( ++nIndex ) );
             }
         }
         return userKey;

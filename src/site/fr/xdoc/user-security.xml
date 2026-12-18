@@ -162,6 +162,12 @@
 					de mot de passe après une réinitialisation" n'a plus d'effet.
 				</p>
 				<p>
+					Le lien du mail de mot de passe perdu est valable 60 minutes et ne sert qu'une fois. La durée de
+					validité se règle en minutes avec la propriété <code>mylutece-database.reinitPassword.keyValidityMinutes</code>
+					(fichier <code>mylutece-database.properties</code> ou toute source MicroProfile Config). Un lien expiré
+					est refusé comme un lien inconnu : l'utilisateur en demande un nouveau.
+				</p>
+				<p>
 					Si les paramètres de sécurité avancés sont activés, il est
 					également possible de définir une durée de validité d'un mot de
 					passe. Ainsi, un utilisateur devra obligatoirement changer son mot

@@ -33,6 +33,10 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.key;
 
+import java.sql.Timestamp;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.key.DatabaseUserKey;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.key.DatabaseUserKeyHome;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.util.DatabaseUtils;
@@ -40,6 +44,7 @@ import fr.paris.lutece.plugins.mylutece.modules.database.authentication.web.MyLu
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.url.UrlItem;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -62,6 +67,15 @@ public class DatabaseUserKeyService
     // JSP
     private static final String JSP_VALIDATE_ACCOUNT = "jsp/site/Portal.jsp?page=mylutecedatabase&view=validateAccount";
 
+    // CONFIGURATION
+    private static final String PROPERTY_REINIT_KEY_VALIDITY = "mylutece-database.reinitPassword.keyValidityMinutes";
+    private static final int DEFAULT_REINIT_KEY_VALIDITY = 60;
+    private static final long MILLISECONDS_PER_MINUTE = 60_000L;
+
+    @Inject
+    @ConfigProperty( name = PROPERTY_REINIT_KEY_VALIDITY, defaultValue = "60" )
+    private int _nReinitKeyValidityMinutes;
+
     // CRUD
 
     /**
@@ -79,6 +93,7 @@ public class DatabaseUserKeyService
         DatabaseUserKey userKey = new DatabaseUserKey( );
         userKey.setUserId( nUserId );
         userKey.setKey( DatabaseUtils.generateNewKey( ) );
+        userKey.setDateCreation( new Timestamp( System.currentTimeMillis( ) ) );
         DatabaseUserKeyHome.create( userKey );
 
         return userKey;
@@ -106,6 +121,69 @@ public class DatabaseUserKeyService
     public DatabaseUserKey findKeyByLogin( String strLogin )
     {
         return DatabaseUserKeyHome.findKeyByLogin( strLogin );
+    }
+
+    /**
+     * Find a key that can still be used to choose a new password: a key older than the validity (property
+     * mylutece-database.reinitPassword.keyValidityMinutes, 60 minutes by default) is removed and not returned
+     * 
+     * @param strKey
+     *            the key
+     * @return the key, or null if the key is unknown or expired
+     */
+    public DatabaseUserKey findValidReinitKey( String strKey )
+    {
+        return checkReinitKey( DatabaseUserKeyHome.findByPrimaryKey( strKey ) );
+    }
+
+    /**
+     * Find the key of a user that can still be used to choose a new password: an expired key is removed and not returned
+     * 
+     * @param strLogin
+     *            The login of the user
+     * @return the key, or null if the user has no key or an expired one
+     */
+    public DatabaseUserKey findValidReinitKeyByLogin( String strLogin )
+    {
+        return checkReinitKey( DatabaseUserKeyHome.findKeyByLogin( strLogin ) );
+    }
+
+    /**
+     * Tells whether a key is older than the validity of the reinit keys
+     * 
+     * @param userKey
+     *            the key
+     * @return true if the key has no creation date or is older than the validity
+     */
+    public boolean isExpired( DatabaseUserKey userKey )
+    {
+        if ( userKey.getDateCreation( ) == null )
+        {
+            return true;
+        }
+
+        int nValidityMinutes = ( _nReinitKeyValidityMinutes > 0 ) ? _nReinitKeyValidityMinutes : DEFAULT_REINIT_KEY_VALIDITY;
+
+        return System.currentTimeMillis( ) >= userKey.getDateCreation( ).getTime( ) + ( nValidityMinutes * MILLISECONDS_PER_MINUTE );
+    }
+
+    /**
+     * Removes an expired key
+     * 
+     * @param userKey
+     *            the key, or null
+     * @return the key if it is still valid, null otherwise
+     */
+    private DatabaseUserKey checkReinitKey( DatabaseUserKey userKey )
+    {
+        if ( ( userKey != null ) && isExpired( userKey ) )
+        {
+            DatabaseUserKeyHome.remove( userKey.getKey( ) );
+
+            return null;
+        }
+
+        return userKey;
     }
 
     /**

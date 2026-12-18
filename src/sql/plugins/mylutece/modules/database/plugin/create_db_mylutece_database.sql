@@ -80,6 +80,7 @@ DROP TABLE IF EXISTS mylutece_database_key;
 CREATE TABLE mylutece_database_key(
 	mylutece_database_user_key VARCHAR(255) NOT NULL,
 	mylutece_database_user_id INT DEFAULT 0 NOT NULL,	
+	date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	PRIMARY KEY (mylutece_database_user_key)
 );
 

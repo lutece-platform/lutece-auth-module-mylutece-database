@@ -157,6 +157,12 @@
 					password reset" no longer has any effect.
 				</p>
 				<p>
+					The link of the lost password mail is valid for 60 minutes and can be used once. The validity is
+					set in minutes by the property <code>mylutece-database.reinitPassword.keyValidityMinutes</code>
+					(file <code>mylutece-database.properties</code> or any MicroProfile Config source). A link that has
+					expired is refused like an unknown link: the user asks for a new one.
+				</p>
+				<p>
 					If advanced security parameters are activated, an admin user can
 					also set a password life time. It will force users to frequently
 					change their password.

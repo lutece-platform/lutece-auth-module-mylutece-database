@@ -1537,7 +1537,7 @@ public class MyLuteceDatabaseApp extends MVCApplication
 
         if ( StringUtils.isNotBlank( strKey ) )
         {
-            key = _userKeyService.findByPrimaryKey( strKey );
+            key = _userKeyService.findValidReinitKey( strKey );
         }
 
         LuteceUser luteceUser = getRegisteredDatabaseUser( request );
@@ -1545,7 +1545,7 @@ public class MyLuteceDatabaseApp extends MVCApplication
         // Without a key in the request, only a logged in user can reinit his password
         if ( ( key == null ) && ( luteceUser != null ) )
         {
-            key = _userKeyService.findKeyByLogin( luteceUser.getName( ) );
+            key = _userKeyService.findValidReinitKeyByLogin( luteceUser.getName( ) );
 
             // If the user is logged in, has no key and must change his password, we generate a new key
             if ( ( key == null ) && _databaseService.mustUserChangePassword( luteceUser, _plugin ) )
@@ -1611,7 +1611,8 @@ public class MyLuteceDatabaseApp extends MVCApplication
 
         if ( StringUtils.isNotBlank( strKey ) )
         {
-            DatabaseUserKey userKey = _userKeyService.findByPrimaryKey( strKey );
+            // An unknown or expired key leads back to the reinit page, which shows the same message for both
+            DatabaseUserKey userKey = _userKeyService.findValidReinitKey( strKey );
 
             if ( userKey != null )
             {

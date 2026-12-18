@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.key;
 
+import java.sql.Timestamp;
+
 /**
  *
  * DatabaseUserKey
@@ -42,6 +44,7 @@ public class DatabaseUserKey
 {
     private String _strKey;
     private int _nUserId;
+    private Timestamp _dateCreation;
 
     /**
      * Set the key
@@ -83,5 +86,26 @@ public class DatabaseUserKey
     public int getUserId( )
     {
         return _nUserId;
+    }
+
+    /**
+     * Set the creation date
+     * 
+     * @param dateCreation
+     *            the creation date of the key
+     */
+    public void setDateCreation( Timestamp dateCreation )
+    {
+        _dateCreation = dateCreation;
+    }
+
+    /**
+     * Get the creation date
+     * 
+     * @return the creation date of the key
+     */
+    public Timestamp getDateCreation( )
+    {
+        return _dateCreation;
     }
 }
