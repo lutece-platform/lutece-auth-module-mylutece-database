@@ -80,3 +80,8 @@ CREATE TABLE mylutece_database_mail_request (
 	date_request TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 CREATE INDEX idx_mylutece_database_mail_request ON mylutece_database_mail_request (request_subject, date_request);
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev5.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment The option "force the password change after a password reset" has no effect since the lost password page sends only a reset link: its stored value is removed (plugin-mylutece no longer reads it)
+DELETE FROM mylutece_database_user_parameter WHERE parameter_key = 'force_change_password_reinit';

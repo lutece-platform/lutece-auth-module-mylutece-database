@@ -151,15 +151,10 @@
 				<p>Un utilisateur peut être contraint à changer son mot de passe.
 				</p>
 				<p>
-					Par exemple, si la case "Forcer le changement de mot de passe
-					après une réinitialisation" est cochée, alors un utilisateur devra
-					obligatoirement changer de mot de passe s'il fait une demande de
-					réinitialisation.
-				</p>
-				<p>
 					Depuis la version 7.1.0, la page de mot de passe perdu ne change plus le mot de passe : elle envoie
 					seulement un lien où l'utilisateur choisit un nouveau mot de passe. La case "Forcer le changement
-					de mot de passe après une réinitialisation" n'a plus d'effet.
+					de mot de passe après une réinitialisation", qui n'avait plus d'effet, a été retirée des paramètres
+					avancés.
 				</p>
 				<p>
 					Le lien du mail de mot de passe perdu est valable 60 minutes et ne sert qu'une fois. La durée de

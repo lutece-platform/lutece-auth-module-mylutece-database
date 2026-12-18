@@ -59,9 +59,6 @@
 				<@checkBox orientation='switch' labelKey='#i18n{mylutece.manage_advanced_parameters.labelNotifyUserPasswordExpired}' name='notify_user_password_expired' id='notify_user_password_expired' value='true' checked=(notify_user_password_expired?? && notify_user_password_expired) />
 			</@formGroup>
 		</#if>
-		<@formGroup>
-			<@checkBox orientation='switch' labelKey='#i18n{mylutece.message.password.labelForceChangePasswordReinit}' name='force_change_password_reinit' id='force_change_password_reinit' value='true' checked=(force_change_password_reinit?? && force_change_password_reinit) />
-		</@formGroup>
 		<#if use_advanced_security_parameters>
 			<@formGroup labelFor='password_history_size' labelKey='#i18n{mylutece.message.password.labelPasswordHistorySize}'>
 				<@input type='text' name='password_history_size' value='${password_history_size!}' />
