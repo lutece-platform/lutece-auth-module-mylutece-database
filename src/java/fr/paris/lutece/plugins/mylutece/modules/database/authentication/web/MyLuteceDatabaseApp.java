@@ -61,6 +61,7 @@ import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.key.DatabaseUserKey;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.DatabasePlugin;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.DatabaseService;
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.MailRequestLimitService;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.key.DatabaseUserKeyService;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.parameter.IDatabaseUserParameterService;
 import fr.paris.lutece.plugins.mylutece.service.MyLutecePlugin;
@@ -292,6 +293,8 @@ public class MyLuteceDatabaseApp extends MVCApplication
     private IDatabaseUserFactory _userFactory;
     @Inject
     private DatabaseService _databaseService;
+    @Inject
+    private MailRequestLimitService _mailRequestLimitService;
     @Inject
     private Models _models;
     
@@ -1923,8 +1926,10 @@ public class MyLuteceDatabaseApp extends MVCApplication
 
         if ( StringUtils.isBlank( strError ) )
         {
-            // The same answer whether an account has this e-mail or not, and the password is changed only through the link of the mail
-            listUser = DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin );
+            // The same answer whether an account has this e-mail or not, and the password is changed only through the link of the mail.
+            // Beyond the number of requests allowed for this e-mail or this client, no mail is sent and the answer stays the same.
+            listUser = _mailRequestLimitService.registerRequest( strEmail, request ) ? DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin )
+                    : new ArrayList<>( );
 
             for ( DatabaseUser user : listUser )
             {
@@ -2005,7 +2010,9 @@ public class MyLuteceDatabaseApp extends MVCApplication
 
         if ( StringUtils.isBlank( strError ) )
         {
-            listUser = DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin );
+            // Beyond the number of requests allowed for this e-mail or this client, no mail is sent and the answer stays the same
+            listUser = _mailRequestLimitService.registerRequest( strEmail, request ) ? DatabaseUserHome.findDatabaseUsersListForEmail( strEmail, _plugin )
+                    : new ArrayList<>( );
 
             for ( DatabaseUser user : listUser )
             {

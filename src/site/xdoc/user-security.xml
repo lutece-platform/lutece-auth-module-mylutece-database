@@ -163,6 +163,15 @@
 					expired is refused like an unknown link: the user asks for a new one.
 				</p>
 				<p>
+					The lost password and lost login pages send at most 3 mails per e-mail address and 10 mails per
+					client address within 60 minutes, for both pages together. Beyond these limits the page gives the
+					usual answer and sends no mail. The limits are set by the properties
+					<code>mylutece-database.mailRequests.maxPerEmail</code>, <code>mylutece-database.mailRequests.maxPerIp</code>
+					and <code>mylutece-database.mailRequests.intervalMinutes</code> (0 disables a limit). The requests are
+					counted in the database (table <code>mylutece_database_mail_request</code>, hashes only), so the
+					limits hold for all the instances of a site.
+				</p>
+				<p>
 					If advanced security parameters are activated, an admin user can
 					also set a password life time. It will force users to frequently
 					change their password.

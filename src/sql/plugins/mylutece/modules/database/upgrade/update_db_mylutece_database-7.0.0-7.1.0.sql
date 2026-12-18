@@ -50,3 +50,33 @@ ALTER TABLE mylutece_database_key ADD COLUMN date_creation TIMESTAMP DEFAULT CUR
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = CURRENT_SCHEMA AND LOWER(table_name) = 'mylutece_database_key' AND LOWER(column_name) = 'date_creation'
 -- comment HSQLDB twin of the block above (HSQLDB stores the names in upper case)
 ALTER TABLE mylutece_database_key ADD COLUMN date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL;
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev4.sql dbms:mariadb,mysql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'mylutece_database_mail_request'
+-- comment Requests of the lost password and lost login pages (hashes of the e-mail and of the client address), to limit the mails they send
+CREATE TABLE mylutece_database_mail_request (
+	request_subject VARCHAR(64) NOT NULL,
+	date_request TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+CREATE INDEX idx_mylutece_database_mail_request ON mylutece_database_mail_request (request_subject, date_request);
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev4-postgresql.sql dbms:postgresql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'mylutece_database_mail_request'
+-- comment PostgreSQL twin of the block above (the schema of the site is read with current_schema())
+CREATE TABLE mylutece_database_mail_request (
+	request_subject VARCHAR(64) NOT NULL,
+	date_request TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+CREATE INDEX idx_mylutece_database_mail_request ON mylutece_database_mail_request (request_subject, date_request);
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev4-hsqldb.sql dbms:hsqldb
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = CURRENT_SCHEMA AND LOWER(table_name) = 'mylutece_database_mail_request'
+-- comment HSQLDB twin of the block above (HSQLDB stores the names in upper case)
+CREATE TABLE mylutece_database_mail_request (
+	request_subject VARCHAR(64) NOT NULL,
+	date_request TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+CREATE INDEX idx_mylutece_database_mail_request ON mylutece_database_mail_request (request_subject, date_request);

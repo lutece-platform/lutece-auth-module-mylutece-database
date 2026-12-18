@@ -168,6 +168,15 @@
 					est refusé comme un lien inconnu : l'utilisateur en demande un nouveau.
 				</p>
 				<p>
+					Les pages de mot de passe perdu et d'identifiant perdu envoient au plus 3 mails par adresse e-mail et
+					10 mails par adresse du client en 60 minutes, les deux pages ensemble. Au-delà, la page donne la
+					réponse habituelle et n'envoie pas de mail. Les limites se règlent avec les propriétés
+					<code>mylutece-database.mailRequests.maxPerEmail</code>, <code>mylutece-database.mailRequests.maxPerIp</code>
+					et <code>mylutece-database.mailRequests.intervalMinutes</code> (0 désactive une limite). Les demandes
+					sont comptées en base (table <code>mylutece_database_mail_request</code>, empreintes seulement), les
+					limites valent donc pour toutes les instances d'un site.
+				</p>
+				<p>
 					Si les paramètres de sécurité avancés sont activés, il est
 					également possible de définir une durée de validité d'un mot de
 					passe. Ainsi, un utilisateur devra obligatoirement changer son mot

@@ -84,6 +84,16 @@ CREATE TABLE mylutece_database_key(
 	PRIMARY KEY (mylutece_database_user_key)
 );
 
+--
+-- Requests of the lost password and lost login pages (hashes of the e-mail and of the client address), to limit the mails they send
+--
+DROP TABLE IF EXISTS mylutece_database_mail_request;
+CREATE TABLE mylutece_database_mail_request (
+	request_subject VARCHAR(64) NOT NULL,
+	date_request TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+CREATE INDEX idx_mylutece_database_mail_request ON mylutece_database_mail_request (request_subject, date_request);
+
 DROP TABLE IF EXISTS mylutece_database_user_password_history;
 CREATE  TABLE mylutece_database_user_password_history (
   mylutece_database_user_id INT NOT NULL ,
