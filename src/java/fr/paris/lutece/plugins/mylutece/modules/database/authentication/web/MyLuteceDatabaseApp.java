@@ -1316,7 +1316,7 @@ public class MyLuteceDatabaseApp extends MVCApplication
         }
 
         // Check email attributes
-        if ( StringUtils.isBlank( strError ) && !checkSendingEmailValidation( ) )
+        if ( StringUtils.isBlank( strError ) && !checkSendingEmailValidation( request ) )
         {
             strError = ERROR_SENDING_EMAIL;
         }
@@ -1371,7 +1371,7 @@ public class MyLuteceDatabaseApp extends MVCApplication
                 Map<String, Object> model = new HashMap<>( );
                 model.put( MARK_VALIDATION_URL, _userKeyService.getValidationUrl( userKey.getKey( ), request ) );
                 model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
-                model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), true ) );
+                model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getTrustedBaseUrl( request ), true ) );
 
                 HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_EMAIL_VALIDATION, _locale, model );
                 MailService.sendMailHtml( strEmail, strName, strSender, strObject, template.getHtml( ) );
@@ -1918,8 +1918,10 @@ public class MyLuteceDatabaseApp extends MVCApplication
             strError = ERROR_SYNTAX_EMAIL;
         }
 
-        // The configuration of the mails is checked before the accounts, so that the answer does not depend on the e-mail
-        if ( StringUtils.isBlank( strError ) && ( !checkSendingPasswordEmail( ) || StringUtils.isBlank( AppPropertiesService.getProperty( PROPERTY_MAIL_HOST ) ) ) )
+        // The configuration of the mails is checked before the accounts, so that the answer does not depend on the e-mail. The links of the
+        // mail are built from the configuration only, never from the host of the request (chosen by the client)
+        if ( StringUtils.isBlank( strError ) && ( !checkSendingPasswordEmail( ) || StringUtils.isBlank( AppPropertiesService.getProperty( PROPERTY_MAIL_HOST ) )
+                || ( AppPathService.getTrustedBaseUrl( request ) == null ) ) )
         {
             strError = ERROR_SENDING_EMAIL;
         }
@@ -1939,7 +1941,7 @@ public class MyLuteceDatabaseApp extends MVCApplication
                     // Kept empty for a customized mail template that still shows the former new password
                     model.put( PARAMETER_NEW_PASSWORD, StringUtils.EMPTY );
                     model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
-                    model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), true ) );
+                    model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getTrustedBaseUrl( request ), true ) );
 
                     DatabaseUserKey key = _userKeyService.create( user.getUserId( ) );
                     model.put( MARK_REINIT_URL, _userKeyService.getReinitUrl( key.getKey( ), request ) );
@@ -2001,9 +2003,10 @@ public class MyLuteceDatabaseApp extends MVCApplication
             strError = ERROR_SYNTAX_EMAIL;
         }
 
-        // The configuration of the mails is checked before the accounts, so that the answer does not depend on the e-mail
+        // The configuration of the mails is checked before the accounts, so that the answer does not depend on the e-mail. The links of the
+        // mail are built from the configuration only, never from the host of the request (chosen by the client)
         if ( StringUtils.isBlank( strError ) && ( !checkSendingEmail( PROPERTY_EMAIL_OBJECT_LOST_LOGIN )
-                || StringUtils.isBlank( AppPropertiesService.getProperty( PROPERTY_MAIL_HOST ) ) ) )
+                || StringUtils.isBlank( AppPropertiesService.getProperty( PROPERTY_MAIL_HOST ) ) || ( AppPathService.getTrustedBaseUrl( request ) == null ) ) )
         {
             strError = ERROR_SENDING_EMAIL;
         }
@@ -2033,8 +2036,8 @@ public class MyLuteceDatabaseApp extends MVCApplication
                         HashMap<String, Object> model = new HashMap<>( );
                         model.put( MARK_LOGIN, user.getLogin( ) );
                         model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
-                        model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), true ) );
-                        model.put( MARK_LOGIN_URL, AppPathService.getBaseUrl( request ) + JSP_URL_MYLUTECE_LOGIN );
+                        model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getTrustedBaseUrl( request ), true ) );
+                        model.put( MARK_LOGIN_URL, AppPathService.getTrustedBaseUrl( request ) + JSP_URL_MYLUTECE_LOGIN );
 
                         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_EMAIL_LOST_LOGIN, _locale, model );
                         MailService.sendMailHtml( strEmail, strSenderName, strSenderEmail, strObject, template.getHtml( ) );
@@ -2121,16 +2124,19 @@ public class MyLuteceDatabaseApp extends MVCApplication
     /**
      * Check if the parameters for the email validation are correctly filled
      * 
+     * @param request
+     *            the HTTP request
      * @return true if they are correctly filled, false otherwise
      */
-    private boolean checkSendingEmailValidation( )
+    private boolean checkSendingEmailValidation( HttpServletRequest request )
     {
         boolean bIsCorrect = false;
         boolean bAccountCreationValidationEmail = _userParamService.isAccountCreationValidationEmail( _plugin );
 
         if ( bAccountCreationValidationEmail )
         {
-            bIsCorrect = checkSendingEmail( PROPERTY_EMAIL_VALIDATION_OBJECT );
+            // The validation link is built from the configuration only, never from the host of the request
+            bIsCorrect = checkSendingEmail( PROPERTY_EMAIL_VALIDATION_OBJECT ) && ( AppPathService.getTrustedBaseUrl( request ) != null );
         }
         else
         {

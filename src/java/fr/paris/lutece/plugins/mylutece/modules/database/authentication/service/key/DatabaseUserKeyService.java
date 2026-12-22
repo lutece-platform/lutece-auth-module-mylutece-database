@@ -217,11 +217,19 @@ public class DatabaseUserKeyService
      *            the key
      * @param request
      *            the HTTP request
-     * @return the validation url
+     * @return the validation url, or null when no trusted base url is configured
      */
     public String getValidationUrl( String strKey, HttpServletRequest request )
     {
-        StringBuilder sbBaseUrl = new StringBuilder( AppPathService.getBaseUrl( request ) );
+        // From the configuration only, never from the host of the request (chosen by the client): the link carries the key
+        String strBaseUrl = AppPathService.getTrustedBaseUrl( request );
+
+        if ( strBaseUrl == null )
+        {
+            return null;
+        }
+
+        StringBuilder sbBaseUrl = new StringBuilder( strBaseUrl );
 
         if ( ( sbBaseUrl.length( ) > 0 ) && !sbBaseUrl.toString( ).endsWith( SLASH ) )
         {
@@ -247,7 +255,15 @@ public class DatabaseUserKeyService
      */
     public String getReinitUrl( String strKey, HttpServletRequest request )
     {
-        StringBuilder sbBaseUrl = new StringBuilder( AppPathService.getBaseUrl( request ) );
+        // From the configuration only, never from the host of the request (chosen by the client): the link carries the key
+        String strBaseUrl = AppPathService.getTrustedBaseUrl( request );
+
+        if ( strBaseUrl == null )
+        {
+            return null;
+        }
+
+        StringBuilder sbBaseUrl = new StringBuilder( strBaseUrl );
 
         if ( ( sbBaseUrl.length( ) > 0 ) && !sbBaseUrl.toString( ).endsWith( SLASH ) )
         {
