@@ -649,7 +649,10 @@ public class BaseAuthentication extends PortalAuthentication
     {
         int nIdUser = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, plugin );
 
-        if ( nIdUser > 0 )
+        // The unlock link carries a key: no mail when no trusted base url is configured (never the host of the request)
+        String strLink = SecurityUtils.buildResetConnectionLogUrl( nIntervalMinutes, request );
+
+        if ( ( nIdUser > 0 ) && ( strLink != null ) )
         {
             ReferenceItem referenceItem = DatabaseUserParameterHome.findByKey( PARAMETER_UNBLOCK_USER_MAIL_SENDER, plugin );
             String strSender = ( referenceItem == null ) ? StringUtils.EMPTY : referenceItem.getName( );
@@ -658,12 +661,10 @@ public class BaseAuthentication extends PortalAuthentication
 
             String strSubject = ( referenceItem == null ) ? StringUtils.EMPTY : referenceItem.getName( );
 
-            String strLink = SecurityUtils.buildResetConnectionLogUrl( nIntervalMinutes, request );
-
             Map<String, Object> model = new HashMap<>( );
             model.put( MARK_URL, strLink );
             model.put( MARK_SITE_NAME, PortalService.getSiteName( ) );
-            model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getBaseUrl( request ), true ) );
+            model.put( MARK_SITE_URL, MailService.getSiteUrl( AppPathService.getTrustedBaseUrl( request ), true ) );
 
             String strTemplate = DatabaseTemplateHome.getTemplateFromKey( PROPERTY_UNBLOCK_USER );
             HtmlTemplate template = AppTemplateService.getTemplateFromStringFtl( strTemplate, request.getLocale( ), model );
