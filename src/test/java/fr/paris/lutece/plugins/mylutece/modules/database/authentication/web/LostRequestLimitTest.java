@@ -59,6 +59,8 @@ import jakarta.inject.Inject;
  */
 public class LostRequestLimitTest extends LuteceTestCase
 {
+    private static final String PROPERTY_BASE_URL = "lutece.base.url";
+    private static final String BASE_URL = "http://localhost/lutece";
     private static final String PASSWORD = "Junit-Passw0rd!";
     private static final Random RANDOM = new Random( );
 
@@ -77,6 +79,8 @@ public class LostRequestLimitTest extends LuteceTestCase
     @BeforeEach
     public void createUser( )
     {
+        // The mails carry a link with a key: they are sent only when a trusted base url is configured (LUT-36339)
+        System.setProperty( PROPERTY_BASE_URL, BASE_URL );
         _plugin = PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME );
         _strLogin = "junit" + UUID.randomUUID( ).toString( ).replace( "-", "" ).substring( 0, 12 );
         _strEmail = _strLogin + "@junit.fr";
@@ -94,6 +98,7 @@ public class LostRequestLimitTest extends LuteceTestCase
     @AfterEach
     public void removeUser( )
     {
+        System.clearProperty( PROPERTY_BASE_URL );
         DatabaseUserKeyHome.removeByIdUser( _user.getUserId( ) );
         DatabaseUserHome.remove( _user, _plugin );
     }

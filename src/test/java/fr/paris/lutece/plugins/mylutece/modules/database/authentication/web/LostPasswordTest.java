@@ -66,6 +66,8 @@ import jakarta.inject.Inject;
  */
 public class LostPasswordTest extends LuteceTestCase
 {
+    private static final String PROPERTY_BASE_URL = "lutece.base.url";
+    private static final String BASE_URL = "http://localhost/lutece";
     private static final String PASSWORD = "Junit-Passw0rd!";
     private static final String TEMPLATE_KEY = "mylutece_database_mailLostPassword";
     private static final String UPGRADE_SCRIPT = "src/sql/plugins/mylutece/modules/database/upgrade/update_db_mylutece_database-7.0.0-7.1.0.sql";
@@ -86,6 +88,8 @@ public class LostPasswordTest extends LuteceTestCase
     @BeforeEach
     public void createUser( )
     {
+        // The mails carry a link with a key: they are sent only when a trusted base url is configured (LUT-36339)
+        System.setProperty( PROPERTY_BASE_URL, BASE_URL );
         _plugin = PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME );
         _strOriginalTemplate = DatabaseTemplateService.getTemplateFromKey( TEMPLATE_KEY );
         _strLogin = "junit" + UUID.randomUUID( ).toString( ).replace( "-", "" ).substring( 0, 12 );
@@ -101,6 +105,7 @@ public class LostPasswordTest extends LuteceTestCase
     @AfterEach
     public void removeUser( )
     {
+        System.clearProperty( PROPERTY_BASE_URL );
         DatabaseTemplateService.updateTemplate( TEMPLATE_KEY, _strOriginalTemplate );
         DatabaseUserKeyHome.removeByIdUser( _user.getUserId( ) );
         DatabaseUserHome.remove( _user, _plugin );
