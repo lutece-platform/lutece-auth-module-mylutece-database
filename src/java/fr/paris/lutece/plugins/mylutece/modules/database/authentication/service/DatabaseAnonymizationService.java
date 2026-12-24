@@ -188,7 +188,8 @@ public class DatabaseAnonymizationService implements IAnonymizationService
             }
             catch( LoginAlreadyUsedException e )
             {
-                if ( isTransactionInProgress( ) )
+                // on PostgreSQL a transaction cannot go on after a refused request
+                if ( TransactionManager.isTransactionInProgress( _plugin ) )
                 {
                     DatabaseService.rollBackTransactionInProgress( _plugin );
                     break;
@@ -200,16 +201,6 @@ public class DatabaseAnonymizationService implements IAnonymizationService
                 user.getUserId( ) );
 
         return false;
-    }
-
-    /**
-     * Tells whether the anonymization runs within a transaction, which cannot go on after a refused request on PostgreSQL
-     *
-     * @return true if a transaction is in progress
-     */
-    boolean isTransactionInProgress( )
-    {
-        return TransactionManager.isTransactionInProgress( _plugin );
     }
 
     /**

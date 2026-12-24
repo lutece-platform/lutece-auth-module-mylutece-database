@@ -119,22 +119,6 @@ public class DatabaseAnonymizationLoginTest extends LuteceTestCase
         return user;
     }
 
-    /**
-     * The anonymization service outside of any transaction: the mock transaction registry of the tests reports an unknown status, which the core
-     * counts as a transaction in progress
-     */
-    private static DatabaseAnonymizationService serviceOutsideTransaction( )
-    {
-        return new DatabaseAnonymizationService( )
-        {
-            @Override
-            boolean isTransactionInProgress( )
-            {
-                return false;
-            }
-        };
-    }
-
     private String anonymizedLogin( DatabaseUser user, int nAttempt )
     {
         return DatabaseAnonymizationService.getAnonymizedLogin( user.getLogin( ), user.getUserId( ), nAttempt, _strAlgorithm );
@@ -158,7 +142,7 @@ public class DatabaseAnonymizationLoginTest extends LuteceTestCase
         DatabaseUser user = createUserToAnonymize( );
         DatabaseUser other = createUser( anonymizedLogin( user, 0 ) );
 
-        serviceOutsideTransaction( ).anonymizeUser( user.getUserId( ), Locale.FRENCH );
+        new DatabaseAnonymizationService( ).anonymizeUser( user.getUserId( ), Locale.FRENCH );
 
         DatabaseUser stored = DatabaseUserHome.findByPrimaryKey( user.getUserId( ), _plugin );
         assertEquals( anonymizedLogin( user, 1 ), stored.getLogin( ) );
@@ -179,7 +163,7 @@ public class DatabaseAnonymizationLoginTest extends LuteceTestCase
             createUser( anonymizedLogin( user, nAttempt ) );
         }
 
-        serviceOutsideTransaction( ).anonymizeUser( user.getUserId( ), Locale.FRENCH );
+        new DatabaseAnonymizationService( ).anonymizeUser( user.getUserId( ), Locale.FRENCH );
 
         assertUnchanged( user );
     }
@@ -208,7 +192,7 @@ public class DatabaseAnonymizationLoginTest extends LuteceTestCase
     {
         DatabaseUser user = createUserToAnonymize( );
 
-        serviceOutsideTransaction( ).anonymizeUser( user.getUserId( ), Locale.FRENCH );
+        new DatabaseAnonymizationService( ).anonymizeUser( user.getUserId( ), Locale.FRENCH );
 
         DatabaseUser stored = DatabaseUserHome.findByPrimaryKey( user.getUserId( ), _plugin );
         assertEquals( anonymizedLogin( user, 0 ), stored.getLogin( ) );
