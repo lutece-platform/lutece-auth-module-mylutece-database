@@ -1362,7 +1362,7 @@ public class MyLuteceDatabaseApp extends MVCApplication
                 return url.getUrl( );
             }
 
-            int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, _plugin );
+            int nUserId = databaseUser.getUserId( );
 
             if ( nUserId > 0 )
             {
@@ -2123,14 +2123,7 @@ public class MyLuteceDatabaseApp extends MVCApplication
             return null;
         }
 
-        Collection<DatabaseUser> listUsers = DatabaseUserHome.findDatabaseUsersListForLogin( luteceUser.getName( ), _plugin );
-
-        if ( listUsers.size( ) != 1 )
-        {
-            return null;
-        }
-
-        return listUsers.iterator( ).next( );
+        return DatabaseUserHome.findDatabaseUserByLogin( luteceUser.getName( ), _plugin );
     }
 
     /**

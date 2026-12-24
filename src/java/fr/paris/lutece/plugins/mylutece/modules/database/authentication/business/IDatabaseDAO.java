@@ -49,41 +49,39 @@ import java.util.List;
 public interface IDatabaseDAO
 {
     /**
-     * Find users by login
+     * Find a user by its identifier, named with its stored login
      *
-     * @param strLogin
-     *            the login
+     * @param nUserId
+     *            the identifier of the user
      * @param plugin
      *            The Plugin using this data access service
      * @param authenticationService
      *            the LuteceAuthentication object
-     * @return BaseUser the user corresponding to the login
+     * @return BaseUser the user, or null if none has this identifier
      */
-    BaseUser selectLuteceUserByLogin( String strLogin, Plugin plugin, LuteceAuthentication authenticationService );
+    BaseUser selectLuteceUserById( int nUserId, Plugin plugin, LuteceAuthentication authenticationService );
 
     /**
-     * Check if a user has reset his password from his login
+     * Check if a user has reset his password
      *
-     * @param strLogin
-     *            the login
+     * @param nUserId
+     *            the identifier of the user
      * @param plugin
      *            The Plugin using this data access service
-     * @param authenticationService
-     *            the LuteceAuthentication object
-     * @return boolean true if the password vhas been reset, false otherwise
+     * @return boolean true if the password has been reset, false otherwise
      */
-    boolean selectResetPasswordFromLogin( String strLogin, Plugin plugin );
+    boolean selectResetPasswordFromUserId( int nUserId, Plugin plugin );
 
     /**
-     * Gets the password max valid date of a user from his login.
+     * Gets the password max valid date of a user.
      * 
-     * @param strLogin
-     *            the login of the user
+     * @param nUserId
+     *            the identifier of the user
      * @param plugin
      *            The plugin
      * @return The date of end of validity of the password of the user, or null if none has been set.
      */
-    Timestamp selectPasswordMaxValideDateFromLogin( String strLogin, Plugin plugin );
+    Timestamp selectPasswordMaxValideDateFromUserId( int nUserId, Plugin plugin );
 
     /**
      * Load the list of {@link BaseUser}
@@ -97,15 +95,15 @@ public interface IDatabaseDAO
     Collection<BaseUser> selectLuteceUserList( Plugin plugin, LuteceAuthentication authenticationService );
 
     /**
-     * Select the list of DatabaseUsers for a login
+     * Select the roles of a user
      *
-     * @param strLogin
-     *            The login of DatabaseUser
+     * @param nUserId
+     *            the identifier of the user
      * @param plugin
      *            The Plugin using this data access service
-     * @return The Collection of the DatabaseUsers
+     * @return The keys of the roles of the user
      */
-    List<String> selectUserRolesFromLogin( String strLogin, Plugin plugin );
+    List<String> selectUserRolesFromUserId( int nUserId, Plugin plugin );
 
     /**
      * Delete roles for a user
@@ -130,15 +128,15 @@ public interface IDatabaseDAO
     void createRoleForUser( int nIdUser, String strRoleKey, Plugin plugin );
 
     /**
-     * Find user's groups by login
+     * Find the groups of a user
      *
-     * @param strLogin
-     *            the login
+     * @param nUserId
+     *            the identifier of the user
      * @param plugin
      *            The Plugin using this data access service
-     * @return ArrayList the group key list corresponding to the login
+     * @return the keys of the groups of the user
      */
-    List<String> selectUserGroupsFromLogin( String strLogin, Plugin plugin );
+    List<String> selectUserGroupsFromUserId( int nUserId, Plugin plugin );
 
     /**
      * Load the list of DatabaseUsers for a Lutece role
@@ -197,25 +195,14 @@ public interface IDatabaseDAO
     List<DatabaseUser> selectGroupUsersFromGroupKey( String strGroupKey, Plugin plugin );
 
     /**
-     * Update the reset password attribut of a user from his login
+     * Update the reset password attribut of a user
      * 
-     * @param strUserName
-     *            Login of the user to update
+     * @param nUserId
+     *            the identifier of the user to update
      * @param bNewValue
      *            New value
      * @param plugin
      *            The plugin
      */
-    void updateResetPasswordFromLogin( String strUserName, boolean bNewValue, Plugin plugin );
-
-    /**
-     * Get the id of a user from his login
-     * 
-     * @param strLogin
-     *            Login of the user
-     * @param plugin
-     *            The plugin
-     * @return The id of the user
-     */
-    int findUserIdFromLogin( String strLogin, Plugin plugin );
+    void updateResetPasswordFromUserId( int nUserId, boolean bNewValue, Plugin plugin );
 }

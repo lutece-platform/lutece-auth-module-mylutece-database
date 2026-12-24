@@ -55,7 +55,7 @@ public class DatabaseUserKeyDAO implements IDatabaseUserKeyDAO
     private static final String SQL_WHERE = " WHERE ";
     private static final String SQL_USER_KEY = " mylutece_database_user_key = ? ";
     private static final String SQL_USER_ID = " mylutece_database_user_id = ? ";
-    private static final String SQL_QUERY_SELECT_BY_LOGIN = " SELECT mdk.mylutece_database_user_key, mdk.mylutece_database_user_id, mdk.date_creation FROM mylutece_database_key mdk LEFT JOIN mylutece_database_user mdu ON (mdu.mylutece_database_user_id = mdk.mylutece_database_user_id) WHERE mdu.login = ? ";
+    private static final String SQL_QUERY_SELECT_BY_USER_ID = " SELECT mylutece_database_user_key, mylutece_database_user_id, date_creation FROM mylutece_database_key WHERE mylutece_database_user_id = ? ";
 
     /**
      * {@inheritDoc}
@@ -124,13 +124,14 @@ public class DatabaseUserKeyDAO implements IDatabaseUserKeyDAO
     /**
      * {@inheritDoc}
      */
-    public DatabaseUserKey selectKeyByLogin( String login, Plugin plugin )
+    @Override
+    public DatabaseUserKey selectKeyByUserId( int nUserId, Plugin plugin )
     {
         DatabaseUserKey userKey = null;
 
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_BY_LOGIN, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_BY_USER_ID, plugin ) )
         {
-            daoUtil.setString( 1, login );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             if ( daoUtil.next( ) )

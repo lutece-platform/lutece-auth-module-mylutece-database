@@ -57,48 +57,37 @@ import jakarta.inject.Named;
 @Named( "mylutece-database.databaseDAO" )
 public class DatabaseDAO implements IDatabaseDAO
 {
-    private static final String SQL_QUERY_FIND_USER_BY_LOGIN = "SELECT mylutece_database_user_id, login, name_family, name_given, email, last_login"
-            + " FROM mylutece_database_user WHERE login = ? ";
-    private static final String SQL_QUERY_FIND_RESET_PASSWORD = "SELECT reset_password FROM mylutece_database_user WHERE login = ? ";
-    private static final String SQL_QUERY_FIND_ROLES_FROM_LOGIN = "SELECT b.role_key FROM mylutece_database_user a, mylutece_database_user_role b"
-            + " WHERE a.mylutece_database_user_id = b.mylutece_database_user_id AND a.login = ? ";
+    private static final String SQL_QUERY_FIND_USER_BY_ID = "SELECT mylutece_database_user_id, login, name_family, name_given, email, last_login"
+            + " FROM mylutece_database_user WHERE mylutece_database_user_id = ? ";
+    private static final String SQL_QUERY_FIND_RESET_PASSWORD = "SELECT reset_password FROM mylutece_database_user WHERE mylutece_database_user_id = ? ";
+    private static final String SQL_QUERY_FIND_ROLES_FROM_USER_ID = "SELECT role_key FROM mylutece_database_user_role WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_FIND_LOGINS_FROM_ROLE = "SELECT a.login FROM mylutece_database_user a, mylutece_database_user_role b"
             + " WHERE  a.mylutece_database_user_id = b.mylutece_database_user_id AND b.role_key = ? ";
     private static final String SQL_QUERY_DELETE_ROLES_FOR_USER = "DELETE FROM mylutece_database_user_role WHERE mylutece_database_user_id = ?";
     private static final String SQL_QUERY_INSERT_ROLE_FOR_USER = "INSERT INTO mylutece_database_user_role ( mylutece_database_user_id, role_key ) VALUES ( ?, ? ) ";
-    private static final String SQL_QUERY_FIND_GROUPS_FROM_LOGIN = "SELECT b.group_key FROM mylutece_database_user a, mylutece_database_user_group b"
-            + " WHERE a.mylutece_database_user_id = b.mylutece_database_user_id AND a.login = ? ";
+    private static final String SQL_QUERY_FIND_GROUPS_FROM_USER_ID = "SELECT group_key FROM mylutece_database_user_group WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_DELETE_GROUPS_FOR_USER = "DELETE FROM mylutece_database_user_group WHERE mylutece_database_user_id = ?";
     private static final String SQL_QUERY_DELETE_GROUP_FOR_USER = "DELETE FROM mylutece_database_user_group WHERE mylutece_database_user_id = ? AND group_key = ?";
     private static final String SQL_QUERY_INSERT_GROUP_FOR_USER = "INSERT INTO mylutece_database_user_group ( mylutece_database_user_id, group_key ) VALUES ( ?, ? ) ";
     private static final String SQL_QUERY_SELECTALL = " SELECT mylutece_database_user_id, login, name_family, name_given, email FROM mylutece_database_user ";
     private static final String SQL_QUERY_FIND_USERS_FROM_GROUP_KEY = "SELECT a.mylutece_database_user_id, a.login, a.name_family, a.name_given, a.email FROM mylutece_database_user a "
             + " INNER JOIN mylutece_database_user_group b ON a.mylutece_database_user_id = b.mylutece_database_user_id WHERE b.group_key = ? ";
-    private static final String SQL_QUERY_FIND_PASSWORD_MAX_VALID_DATE = "SELECT password_max_valid_date FROM mylutece_database_user WHERE login = ? ";
-    private static final String SQL_QUERY_UPDATE_RESET_PASSWORD_FROM_LOGIN = "UPDATE mylutece_database_user SET reset_password = ? WHERE login = ? ";
-    private static final String SQL_QUERY_SELECT_USER_ID_FROM_LOGIN = "SELECT mylutece_database_user_id FROM mylutece_database_user WHERE login = ? ";
+    private static final String SQL_QUERY_FIND_PASSWORD_MAX_VALID_DATE = "SELECT password_max_valid_date FROM mylutece_database_user WHERE mylutece_database_user_id = ? ";
+    private static final String SQL_QUERY_UPDATE_RESET_PASSWORD_FROM_USER_ID = "UPDATE mylutece_database_user SET reset_password = ? WHERE mylutece_database_user_id = ? ";
 
     @Inject
     private IDatabaseUserFactory _databaseUserFactory;
     
     /**
-     * Find DatabaseUser by login
-     *
-     * @param strLogin
-     *            the login
-     * @param plugin
-     *            The Plugin using this data access service
-     * @param authenticationService
-     *            the LuteceAuthentication object
-     * @return DatabaseUser the user corresponding to the login
+     * {@inheritDoc}
      */
     @Override
-    public BaseUser selectLuteceUserByLogin( String strLogin, Plugin plugin, LuteceAuthentication authenticationService )
+    public BaseUser selectLuteceUserById( int nUserId, Plugin plugin, LuteceAuthentication authenticationService )
     {
         BaseUser user = null;
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_USER_BY_LOGIN, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_USER_BY_ID, plugin ) )
         {
-            daoUtil.setString( 1, strLogin );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             if ( daoUtil.next( ) )
@@ -108,7 +97,8 @@ public class DatabaseDAO implements IDatabaseDAO
                 String strEmail = daoUtil.getString( 5 );
                 Timestamp dateLastLogin = daoUtil.getTimestamp( 6 );
 
-                user = new BaseUser( strLogin, authenticationService );
+                // the stored login, whatever the case typed by the user: the same account always gets the same name
+                user = new BaseUser( daoUtil.getString( 2 ), authenticationService );
 
                 user.setEmail( strEmail );
                 user.setLuteceAuthenticationService( authenticationService );
@@ -127,21 +117,15 @@ public class DatabaseDAO implements IDatabaseDAO
     }
 
     /**
-     * Check if a user has reset his password from his login
-     *
-     * @param strLogin
-     *            the login
-     * @param plugin
-     *            The Plugin using this data access service
-     * @return boolean true if the password vhas been reset, false otherwise
+     * {@inheritDoc}
      */
     @Override
-    public boolean selectResetPasswordFromLogin( String strLogin, Plugin plugin )
+    public boolean selectResetPasswordFromUserId( int nUserId, Plugin plugin )
     {
         boolean bResult = false;
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_RESET_PASSWORD, plugin ) )
         {
-            daoUtil.setString( 1, strLogin );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             if ( daoUtil.next( ) )
@@ -154,21 +138,15 @@ public class DatabaseDAO implements IDatabaseDAO
     }
 
     /**
-     * Gets the password max valid date of a user from his login.
-     * 
-     * @param strLogin
-     *            the login of the user
-     * @param plugin
-     *            The plugin
-     * @return The date of end of validity of the password of the user, or null if none has been set.
+     * {@inheritDoc}
      */
     @Override
-    public Timestamp selectPasswordMaxValideDateFromLogin( String strLogin, Plugin plugin )
+    public Timestamp selectPasswordMaxValideDateFromUserId( int nUserId, Plugin plugin )
     {
         Timestamp passwordMaxValideDate = null;
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_PASSWORD_MAX_VALID_DATE, plugin ) )
         {
-            daoUtil.setString( 1, strLogin );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             if ( daoUtil.next( ) )
@@ -214,21 +192,15 @@ public class DatabaseDAO implements IDatabaseDAO
     }
 
     /**
-     * Find user's roles by login
-     *
-     * @param strLogin
-     *            the login
-     * @param plugin
-     *            The Plugin using this data access service
-     * @return ArrayList the roles key list corresponding to the login
+     * {@inheritDoc}
      */
     @Override
-    public List<String> selectUserRolesFromLogin( String strLogin, Plugin plugin )
+    public List<String> selectUserRolesFromUserId( int nUserId, Plugin plugin )
     {
         List<String> arrayRoles = new ArrayList<>( );
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_ROLES_FROM_LOGIN, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_ROLES_FROM_USER_ID, plugin ) )
         {
-            daoUtil.setString( 1, strLogin );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             while ( daoUtil.next( ) )
@@ -281,21 +253,15 @@ public class DatabaseDAO implements IDatabaseDAO
     }
 
     /**
-     * Find user's groups by login
-     *
-     * @param strLogin
-     *            The login
-     * @param plugin
-     *            The Plugin using this data access service
-     * @return ArrayList the group key list corresponding to the login
+     * {@inheritDoc}
      */
     @Override
-    public List<String> selectUserGroupsFromLogin( String strLogin, Plugin plugin )
+    public List<String> selectUserGroupsFromUserId( int nUserId, Plugin plugin )
     {
         List<String> arrayGroups = new ArrayList<>( );
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_GROUPS_FROM_LOGIN, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_FIND_GROUPS_FROM_USER_ID, plugin ) )
         {
-            daoUtil.setString( 1, strLogin );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
 
             while ( daoUtil.next( ) )
@@ -433,45 +399,17 @@ public class DatabaseDAO implements IDatabaseDAO
     }
 
     /**
-     * Update the reset password attribut of a user from his login
-     * 
-     * @param strUserName
-     *            Login of the user to update
-     * @param bNewValue
-     *            New value
-     * @param plugin
-     *            The plugin
-     */
-    @Override
-    public void updateResetPasswordFromLogin( String strUserName, boolean bNewValue, Plugin plugin )
-    {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_UPDATE_RESET_PASSWORD_FROM_LOGIN, plugin ) )
-        {
-
-            daoUtil.setBoolean( 1, bNewValue );
-            daoUtil.setString( 2, strUserName );
-            daoUtil.executeUpdate( );
-
-        }
-    }
-
-    /**
      * {@inheritDoc}
      */
     @Override
-    public int findUserIdFromLogin( String strLogin, Plugin plugin )
+    public void updateResetPasswordFromUserId( int nUserId, boolean bNewValue, Plugin plugin )
     {
-        int nRes = -1;
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_USER_ID_FROM_LOGIN, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_UPDATE_RESET_PASSWORD_FROM_USER_ID, plugin ) )
         {
-            daoUtil.setString( 1, strLogin );
-            daoUtil.executeQuery( );
+            daoUtil.setBoolean( 1, bNewValue );
+            daoUtil.setInt( 2, nUserId );
+            daoUtil.executeUpdate( );
 
-            if ( daoUtil.next( ) )
-            {
-                nRes = daoUtil.getInt( 1 );
-            }
         }
-        return nRes;
     }
 }

@@ -661,8 +661,7 @@ public class DatabaseJspBean extends MVCAdminJspBean
                     getManageUsersReturnUrl( request ) ) );
         }
         else
-            if ( !databaseUser.getLogin( ).equalsIgnoreCase( strLogin )
-                    && CollectionUtils.isNotEmpty( DatabaseUserHome.findDatabaseUsersListForLogin( strLogin, getPlugin( ) ) ) )
+            if ( DatabaseUserHome.isLoginUsedByAnotherUser( strLogin, databaseUser.getUserId( ), getPlugin( ) ) )
             {
                 strError = AdminMessageService.getMessageUrlReturningTo( request, MESSAGE_USER_EXIST, AdminMessage.TYPE_STOP,
                         getModifyUserReturnUrl( request, databaseUser.getUserId( ) ) );

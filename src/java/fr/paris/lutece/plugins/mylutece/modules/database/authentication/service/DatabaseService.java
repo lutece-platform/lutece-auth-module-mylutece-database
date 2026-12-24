@@ -564,17 +564,9 @@ public class DatabaseService
      */
     public boolean isUserActive( String strUserName, Plugin plugin )
     {
-        boolean bIsActive = false;
+        DatabaseUser user = DatabaseUserHome.findDatabaseUserByLogin( strUserName, plugin );
 
-        List<DatabaseUser> listUsers = (List<DatabaseUser>) DatabaseUserHome.findDatabaseUsersListForLogin( strUserName, plugin );
-
-        if ( ( listUsers != null ) && !listUsers.isEmpty( ) )
-        {
-            DatabaseUser user = listUsers.get( 0 );
-            bIsActive = user.isActive( );
-        }
-
-        return bIsActive;
+        return ( user != null ) && user.isActive( );
     }
 
     /**

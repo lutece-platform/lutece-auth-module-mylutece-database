@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.key;
 
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserHome;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.DatabasePlugin;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
@@ -101,14 +102,17 @@ public final class DatabaseUserKeyHome
     }
 
     /**
-     * Find a key from a given login
+     * Find a key from a given login, the user of the login being resolved as
+     * {@link DatabaseUserHome#findDatabaseUserByLogin(String, Plugin)} does
      * 
      * @param login
      *            the user's login
-     * @return a {@link DatabaseUserKey}
+     * @return a {@link DatabaseUserKey}, or null if the login does not designate a user or the user has no key
      */
     public static DatabaseUserKey findKeyByLogin( String login )
     {
-        return _dao.selectKeyByLogin( login, _plugin );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( login, _plugin );
+
+        return ( nUserId > 0 ) ? _dao.selectKeyByUserId( nUserId, _plugin ) : null;
     }
 }

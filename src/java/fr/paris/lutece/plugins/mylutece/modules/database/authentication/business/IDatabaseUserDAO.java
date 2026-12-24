@@ -148,13 +148,13 @@ public interface IDatabaseUserDAO
     /**
      * load the password for a DatabaseUser
      *
-     * @param strLogin
-     *            The user login of DatabaseUser
+     * @param nUserId
+     *            The identifier of the user
      * @param plugin
      *            The Plugin using this data access service
-     * @return the stored password of the user
+     * @return the stored password of the user, or a dummy password if no user has this identifier
      */
-    IPassword loadPassword( String strLogin, Plugin plugin );
+    IPassword loadPassword( int nUserId, Plugin plugin );
 
     /**
      * Load the list of DatabaseUsers by a filter
@@ -167,16 +167,6 @@ public interface IDatabaseUserDAO
      */
     List<DatabaseUser> selectDatabaseUsersListByFilter( DatabaseUserFilter duFilter, Plugin plugin );
 
-    /**
-     * Get a user id from his login
-     * 
-     * @param strLogin
-     *            The login of the user
-     * @param plugin
-     *            The plugin
-     * @return The user id, or 0 if no user has this login.
-     */
-    int findDatabaseUserIdFromLogin( String strLogin, Plugin plugin );
 
     /**
      * Gets the history of password of the given user
@@ -339,14 +329,14 @@ public interface IDatabaseUserDAO
     /**
      * Update a user last login date
      *
-     * @param strLogin
-     *            Login of the user to update
+     * @param nUserId
+     *            the identifier of the user to update
      * @param dateLastLogin
      *            date of the last login of the user
      * @param plugin
      *            The plugin
      */
-    void updateUserLastLoginDate( String strLogin, Timestamp dateLastLogin, Plugin plugin );
+    void updateUserLastLoginDate( int nUserId, Timestamp dateLastLogin, Plugin plugin );
 
     /**
      * Load multiple users by their IDs
@@ -370,12 +360,22 @@ public interface IDatabaseUserDAO
     boolean hasLoginUniqueConstraint( Plugin plugin );
 
     /**
-     * Find the users whose login is also the login of another user, as the database compares logins (its collation)
+     * Find the users whose login is also the login of another user, the logins being compared without case
      *
      * @param plugin
      *            The plugin
      * @return the identifiers of these users, one list per shared login, each sorted; the logins are not returned
      */
     List<List<Integer>> findDuplicatedLoginUserIds( Plugin plugin );
+
+    /**
+     * Tell whether the database compares the logins without case: the first (or else the last) stored login, if it has letters, is looked up
+     * with the case of each letter swapped
+     *
+     * @param plugin
+     *            The plugin
+     * @return true if the login is found with the case swapped, false if it is not, null if there is no login with a letter to check it
+     */
+    Boolean isLoginComparedWithoutCase( Plugin plugin );
 }
 

@@ -104,6 +104,13 @@ ALTER SEQUENCE mylutece_database_user_mylutece_database_user_id_seq OWNED BY myl
 ALTER TABLE mylutece_database_user ALTER COLUMN mylutece_database_user_id SET DEFAULT nextval( 'mylutece_database_user_mylutece_database_user_id_seq' );
 SELECT setval( pg_get_serial_sequence( 'mylutece_database_user', 'mylutece_database_user_id' ), COALESCE( ( SELECT MAX( mylutece_database_user_id ) FROM mylutece_database_user ), 0 ) + 1, false );
 
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-mylutece_database_user-login-ci dbms:postgresql
+-- preconditions onFail:CONTINUE onError:HALT
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM ( SELECT 'x' COLLATE lutece_ci AS probe ) p
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT LOWER( login ) FROM mylutece_database_user GROUP BY LOWER( login ) HAVING COUNT(*) > 1 ) d
+-- comment The logins are compared without case, as the default collations of MariaDB/MySQL do: a user logs in whatever the case typed and two users cannot get logins differing only by case. The collation lutece_ci is created by lutece-core (8.1.0): without it the upgrade stops here. The column is converted only when no two logins differ only by case (with such logins, the unique constraint below could not be added); while some do, the changeset is attempted again at each start and the plugin logs the identifiers of the users concerned: they are never resolved automatically
+ALTER TABLE mylutece_database_user ALTER COLUMN login TYPE varchar(100) COLLATE lutece_ci;
+
 -- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-mylutece_database_user-login-unique dbms:mariadb,mysql
 -- preconditions onFail:CONTINUE onError:CONTINUE
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = database() AND table_name = 'mylutece_database_user' AND constraint_name = 'uk_mylutece_database_user_login'
@@ -114,6 +121,7 @@ ALTER TABLE mylutece_database_user ADD CONSTRAINT uk_mylutece_database_user_logi
 -- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-mylutece_database_user-login-unique-postgreSQL dbms:postgresql
 -- preconditions onFail:CONTINUE onError:CONTINUE
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = current_schema() AND table_name = 'mylutece_database_user' AND constraint_name = 'uk_mylutece_database_user_login'
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'mylutece_database_user' AND column_name = 'login' AND collation_name = 'lutece_ci'
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT login FROM mylutece_database_user GROUP BY login HAVING COUNT(*) > 1 ) d
--- comment PostgreSQL twin of the block above (case-sensitive comparison of the logins)
+-- comment PostgreSQL twin of the block above, added once the column compares the logins without case (collation lutece_ci, changeset above)
 ALTER TABLE mylutece_database_user ADD CONSTRAINT uk_mylutece_database_user_login UNIQUE ( login );

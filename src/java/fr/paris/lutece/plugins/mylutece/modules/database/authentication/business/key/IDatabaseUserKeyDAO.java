@@ -84,13 +84,13 @@ public interface IDatabaseUserKeyDAO
     void deleteByIdUser( int nUserId, Plugin plugin );
 
     /**
-     * Find a key from a given login
+     * Find a key of a user
      * 
-     * @param login
-     *            the user's login
+     * @param nUserId
+     *            the identifier of the user
      * @param plugin
      *            the plugin
-     * @return a {@link DatabaseUserKey}
+     * @return a {@link DatabaseUserKey}, or null if the user has none
      */
-    DatabaseUserKey selectKeyByLogin( String login, Plugin plugin );
+    DatabaseUserKey selectKeyByUserId( int nUserId, Plugin plugin );
 }

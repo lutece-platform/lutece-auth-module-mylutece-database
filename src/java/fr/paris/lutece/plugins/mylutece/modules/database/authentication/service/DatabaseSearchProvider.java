@@ -35,7 +35,6 @@ package fr.paris.lutece.plugins.mylutece.modules.database.authentication.service
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUser;
@@ -118,13 +117,9 @@ public class DatabaseSearchProvider implements IUserSearchProvider
             return null;
         }
 
-        Collection<DatabaseUser> users = DatabaseUserHome.findDatabaseUsersListForLogin( strUserId, PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME ) );
-        if ( users != null && !users.isEmpty( ) )
-        {
-            DatabaseUser databaseUser = users.iterator( ).next( );
-            return convertToMyLuteceSearchUser( databaseUser );
-        }
-        return null;
+        DatabaseUser databaseUser = DatabaseUserHome.findDatabaseUserByLogin( strUserId, PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME ) );
+
+        return ( databaseUser == null ) ? null : convertToMyLuteceSearchUser( databaseUser );
     }
 
     /**
@@ -143,10 +138,9 @@ public class DatabaseSearchProvider implements IUserSearchProvider
         {
             if ( strLogin != null && !strLogin.trim( ).isEmpty( ) )
             {
-                Collection<DatabaseUser> users = DatabaseUserHome.findDatabaseUsersListForLogin( strLogin, PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME ) );
-                if ( users != null && !users.isEmpty( ) )
+                DatabaseUser databaseUser = DatabaseUserHome.findDatabaseUserByLogin( strLogin, PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME ) );
+                if ( databaseUser != null )
                 {
-                    DatabaseUser databaseUser = users.iterator( ).next( );
                     myLuteceSearchUsers.add( convertToMyLuteceSearchUser( databaseUser ) );
                 }
             }

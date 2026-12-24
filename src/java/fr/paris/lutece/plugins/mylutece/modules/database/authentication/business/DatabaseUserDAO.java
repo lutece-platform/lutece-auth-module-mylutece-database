@@ -76,10 +76,9 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
     private static final String SQL_QUERY_SELECTALL = " SELECT mylutece_database_user_id, login, name_family, name_given, email, is_active, account_max_valid_date, password_max_valid_date FROM mylutece_database_user ORDER BY name_family, login";
     private static final String SQL_QUERY_SELECTALL_FOR_LOGIN = " SELECT mylutece_database_user_id, login, name_family, name_given, email, is_active FROM mylutece_database_user WHERE login = ? ";
     private static final String SQL_QUERY_SELECTALL_FOR_EMAIL = " SELECT mylutece_database_user_id, login, name_family, name_given, email, is_active FROM mylutece_database_user WHERE email = ? ";
-    private static final String SQL_QUERY_CHECK_PASSWORD_FOR_USER_ID = " SELECT password FROM mylutece_database_user WHERE login = ?";
+    private static final String SQL_QUERY_CHECK_PASSWORD_FOR_USER_ID = " SELECT password FROM mylutece_database_user WHERE mylutece_database_user_id = ?";
     private static final String SQL_QUERY_SELECT_USER_FROM_SEARCH = " SELECT mylutece_database_user_id, login, name_family, name_given, email, is_active FROM mylutece_database_user "
             + " WHERE login LIKE ? AND name_family LIKE ? and name_given LIKE ? AND email LIKE ? ORDER BY name_family ";
-    private static final String SQL_SELECT_USER_ID_FROM_PASSWORD = "SELECT mylutece_database_user_id FROM mylutece_database_user WHERE login = ?";
     private static final String SQL_SELECT_USER_PASSWORD_HISTORY = "SELECT password FROM mylutece_database_user_password_history WHERE mylutece_database_user_id = ? ORDER BY date_password_change desc";
     private static final String SQL_COUNT_USER_PASSWORD_HISTORY = "SELECT COUNT(*) FROM mylutece_database_user_password_history WHERE mylutece_database_user_id = ? AND date_password_change > ?";
     private static final String SQL_INSERT_PASSWORD_HISTORY = "INSERT INTO mylutece_database_user_password_history (mylutece_database_user_id, password) VALUES ( ?, ? ) ";
@@ -93,13 +92,17 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
     private static final String SQL_QUERY_UPDATE_STATUS = " UPDATE mylutece_database_user SET is_active = ? WHERE mylutece_database_user_id IN ( ";
     private static final String SQL_QUERY_UPDATE_NB_ALERT = " UPDATE mylutece_database_user SET nb_alerts_sent = nb_alerts_sent + 1 WHERE mylutece_database_user_id IN ( ";
     private static final String SQL_QUERY_UPDATE_RESET_PASSWORD_LIST_ID = " UPDATE mylutece_database_user SET reset_password = 1 WHERE mylutece_database_user_id IN ( ";
-    private static final String SQL_QUERY_UPDATE_LAST_LOGGIN_DATE = " UPDATE mylutece_database_user SET last_login = ? WHERE login = ? ";
+    private static final String SQL_QUERY_UPDATE_LAST_LOGGIN_DATE = " UPDATE mylutece_database_user SET last_login = ? WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_UPDATE_REACTIVATE_ACCOUNT = " UPDATE mylutece_database_user SET nb_alerts_sent = 0, account_max_valid_date = ? WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_SELECT_NB_ALERT_SENT = " SELECT nb_alerts_sent FROM mylutece_database_user WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_SELECT_BY_IDS = " SELECT mylutece_database_user_id, login, name_family, name_given, email, is_active, account_max_valid_date FROM mylutece_database_user WHERE mylutece_database_user_id IN ( ";
+    // LOWER( login ): the logins differing only by case are found also where the column still compares with case
     private static final String SQL_QUERY_SELECT_DUPLICATED_LOGIN_USER_IDS = " SELECT u.mylutece_database_user_id, d.id_first FROM mylutece_database_user u "
-            + " INNER JOIN ( SELECT login, MIN( mylutece_database_user_id ) AS id_first FROM mylutece_database_user GROUP BY login HAVING COUNT(*) > 1 ) d ON u.login = d.login "
-            + " ORDER BY d.id_first, u.mylutece_database_user_id ";
+            + " INNER JOIN ( SELECT LOWER( login ) AS login_lower, MIN( mylutece_database_user_id ) AS id_first FROM mylutece_database_user GROUP BY LOWER( login ) HAVING COUNT(*) > 1 ) d "
+            + " ON LOWER( u.login ) = d.login_lower ORDER BY d.id_first, u.mylutece_database_user_id ";
+    // the first and the last logins: comparing LOWER( login ) with UPPER( login ) to find a login with letters would itself be made without case
+    private static final String SQL_QUERY_SELECT_FIRST_AND_LAST_LOGINS = " SELECT MIN( login ), MAX( login ) FROM mylutece_database_user ";
+    private static final String SQL_QUERY_COUNT_LOGIN = " SELECT COUNT(*) FROM mylutece_database_user WHERE login = ? ";
     private static final String TABLE_USER = "mylutece_database_user";
     private static final String COLUMN_LOGIN = "login";
     private static final String CONSTANT_CLOSE_PARENTHESIS = " ) ";
@@ -348,6 +351,67 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
      * {@inheritDoc}
      */
     @Override
+    public Boolean isLoginComparedWithoutCase( Plugin plugin )
+    {
+        String strLogin = null;
+
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_FIRST_AND_LAST_LOGINS, plugin ) )
+        {
+            daoUtil.executeQuery( );
+
+            if ( daoUtil.next( ) )
+            {
+                strLogin = hasLetter( daoUtil.getString( 1 ) ) ? daoUtil.getString( 1 ) : daoUtil.getString( 2 );
+            }
+        }
+
+        if ( !hasLetter( strLogin ) )
+        {
+            return null;
+        }
+
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_COUNT_LOGIN, plugin ) )
+        {
+            daoUtil.setString( 1, swapCase( strLogin ) );
+            daoUtil.executeQuery( );
+
+            return daoUtil.next( ) && ( daoUtil.getInt( 1 ) > 0 );
+        }
+    }
+
+    /**
+     * Tell whether a login has a letter whose case can be swapped
+     *
+     * @param strLogin
+     *            the login, possibly null
+     * @return true if swapping the case of its letters changes it
+     */
+    private static boolean hasLetter( String strLogin )
+    {
+        return ( strLogin != null ) && !strLogin.equals( swapCase( strLogin ) );
+    }
+
+    /**
+     * Swap the case of every letter of a string
+     *
+     * @param strValue
+     *            the string
+     * @return the string, each lower case letter in upper case and each upper case letter in lower case
+     */
+    static String swapCase( String strValue )
+    {
+        StringBuilder sbSwapped = new StringBuilder( strValue.length( ) );
+
+        strValue.codePoints( ).forEach( nCodePoint -> sbSwapped.appendCodePoint(
+                Character.isUpperCase( nCodePoint ) ? Character.toLowerCase( nCodePoint ) : Character.toUpperCase( nCodePoint ) ) );
+
+        return sbSwapped.toString( );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public void updatePassword( DatabaseUser databaseUser, IPassword newPassword, Plugin plugin )
     {
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_UPDATE_PASSWORD, plugin ) )
@@ -470,12 +534,12 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
      * {@inheritDoc}
      */
     @Override
-    public IPassword loadPassword( String strLogin, Plugin plugin )
+    public IPassword loadPassword( int nUserId, Plugin plugin )
     {
         IPassword password = _passwordFactory.getDummyPassword( );
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_CHECK_PASSWORD_FOR_USER_ID, plugin ) )
         {
-            daoUtil.setString( 1, strLogin );
+            daoUtil.setInt( 1, nUserId );
             daoUtil.executeQuery( );
             if ( daoUtil.next( ) )
             {
@@ -514,27 +578,6 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
             }
         }
         return listFilteredUsers;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public int findDatabaseUserIdFromLogin( String strLogin, Plugin plugin )
-    {
-        int nRecordId = 0;
-
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_SELECT_USER_ID_FROM_PASSWORD, plugin ) )
-        {
-            daoUtil.setString( 1, strLogin );
-            daoUtil.executeQuery( );
-
-            if ( daoUtil.next( ) )
-            {
-                nRecordId = daoUtil.getInt( 1 );
-            }
-        }
-        return nRecordId;
     }
 
     /**
@@ -852,12 +895,12 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
      * {@inheritDoc}
      */
     @Override
-    public void updateUserLastLoginDate( String strLogin, Timestamp dateLastLogin, Plugin plugin )
+    public void updateUserLastLoginDate( int nUserId, Timestamp dateLastLogin, Plugin plugin )
     {
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_UPDATE_LAST_LOGGIN_DATE, plugin ) )
         {
             daoUtil.setTimestamp( 1, dateLastLogin );
-            daoUtil.setString( 2, strLogin );
+            daoUtil.setInt( 2, nUserId );
             daoUtil.executeUpdate( );
         }
     }

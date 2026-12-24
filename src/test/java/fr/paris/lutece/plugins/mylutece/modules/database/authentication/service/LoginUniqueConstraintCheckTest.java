@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Test;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUser;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserHome;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.LoginAlreadyUsedException;
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.LoginCaseEmulation;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.test.LuteceTestCase;
@@ -72,6 +73,8 @@ public class LoginUniqueConstraintCheckTest extends LuteceTestCase
     {
         super.setUp( );
         _plugin = PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME );
+        // the logins compared without case, as on the databases of the sites
+        LoginCaseEmulation.compareWithoutCase( _plugin );
     }
 
     @AfterEach

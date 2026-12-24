@@ -103,3 +103,8 @@ CREATE  TABLE mylutece_database_user_password_history (
   PRIMARY KEY (mylutece_database_user_id, date_password_change)
 );
 
+-- changeset mylutece-database:create_db_mylutece_database.sql-login-ci dbms:postgresql
+-- preconditions onFail:HALT onError:HALT
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM ( SELECT 'x' COLLATE lutece_ci AS probe ) p
+-- comment The logins are compared without case, as the default collations of MariaDB/MySQL do: a user logs in whatever the case typed and two users cannot get logins differing only by case. The collation lutece_ci is created by lutece-core (8.1.0): without it the installation stops here
+ALTER TABLE mylutece_database_user ALTER COLUMN login TYPE varchar(100) COLLATE lutece_ci;

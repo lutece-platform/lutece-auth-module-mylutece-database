@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,9 +42,13 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.util.AppLogService;
 
 /**
- * Checks at startup that the database refuses two users with the same login. The unique constraint on the login is added by the upgrade script only
- * when no login is shared by several users: while it is absent, an error is logged at each start with the number of shared logins and the identifiers
- * of the users concerned (never the logins). The shared logins are never resolved automatically: an administrator decides which account to keep.
+ * Checks at startup that the database refuses two users with the same login and compares the logins without case. The unique constraint on the
+ * login is added by the upgrade script only when no login is shared by several users (logins compared without case): while it is absent, an error
+ * is logged at each start with the number of shared logins and the identifiers of the users concerned (never the logins). The shared logins are
+ * never resolved automatically: an administrator decides which account to keep. The logins are compared without case by the collation of the
+ * column: lutece_ci on PostgreSQL (given by the upgrade script once no two logins differ only by case), the default _ci collations on
+ * MariaDB/MySQL; a database where the column compares with case (a _bin or _cs collation, or the PostgreSQL column not converted yet) is
+ * reported too.
  */
 public final class LoginUniqueConstraintCheck
 {
@@ -54,21 +59,39 @@ public final class LoginUniqueConstraintCheck
     {
     }
 
+    static final String MESSAGE_LOGIN_COMPARED_WITH_CASE = "mylutece-database: the column mylutece_database_user.login compares the logins with their case "
+            + "(a stored login is not found with the case of its letters changed), so a user must type the exact case of its login and two users can get "
+            + "logins differing only by case. On PostgreSQL the upgrade script gives the column the collation lutece_ci (created by lutece-core) once no "
+            + "two logins differ only by case; on MariaDB/MySQL the column needs a case-insensitive collation (_ci), not _bin or _cs.";
+
     /**
-     * Checks the unique constraint on the login and logs an error if it is absent
+     * Checks the unique constraint on the login and the comparison of the logins without case, and logs an error if one of them is missing
      *
      * @param plugin
      *            the plugin
-     * @return the logged message, or null if the constraint is present
+     * @return the logged message, or null if the constraint is present and the logins are compared without case (or no login has a letter to
+     *         check it)
      */
     public static String check( Plugin plugin )
     {
-        if ( DatabaseUserHome.hasLoginUniqueConstraint( plugin ) )
+        List<String> listProblems = new ArrayList<>( );
+
+        if ( !DatabaseUserHome.hasLoginUniqueConstraint( plugin ) )
+        {
+            listProblems.add( buildMessage( DatabaseUserHome.findDuplicatedLoginUserIds( plugin ) ) );
+        }
+
+        if ( Boolean.FALSE.equals( DatabaseUserHome.isLoginComparedWithoutCase( plugin ) ) )
+        {
+            listProblems.add( MESSAGE_LOGIN_COMPARED_WITH_CASE );
+        }
+
+        if ( listProblems.isEmpty( ) )
         {
             return null;
         }
 
-        String strMessage = buildMessage( DatabaseUserHome.findDuplicatedLoginUserIds( plugin ) );
+        String strMessage = String.join( " ", listProblems );
         AppLogService.error( strMessage );
 
         return strMessage;
@@ -93,7 +116,8 @@ public final class LoginUniqueConstraintCheck
         }
         else
         {
-            sbMessage.append( listGroups.size( ) ).append( " login(s) shared by several users, identifiers (mylutece_database_user_id) per shared login: " )
+            sbMessage.append( listGroups.size( ) )
+                    .append( " login(s) shared by several users (logins compared without case), identifiers (mylutece_database_user_id) per shared login: " )
                     .append( listGroups.stream( ).map( List::toString ).collect( Collectors.joining( " " ) ) )
                     .append( ". Keep one user per login (delete or rename the others in the back office); the upgrade script adds the constraint "
                             + "at the next start once no login is shared." );

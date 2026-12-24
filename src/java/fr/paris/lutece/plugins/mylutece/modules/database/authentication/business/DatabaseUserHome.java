@@ -44,6 +44,7 @@ import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * This class provides instances management methods (create, find, ...) for DatabaseUser objects
@@ -191,6 +192,78 @@ public final class DatabaseUserHome
     }
 
     /**
+     * Find the user of a login. The logins are compared without case (collation of the column), so that several users can match
+     * a login on a database where users differing only by the case of their login were created before the logins were unique:
+     * the user whose stored login is exactly the given one is chosen; otherwise the only user that matches; otherwise none, as
+     * the login does not designate one user. Every lookup of a user by its login goes through this resolution, the data of the
+     * user being then read by its identifier.
+     *
+     * @param strLogin
+     *            The login
+     * @param plugin
+     *            The current plugin using this method
+     * @return the user, or null if no user or several users without an exact match have this login
+     */
+    public static DatabaseUser findDatabaseUserByLogin( String strLogin, Plugin plugin )
+    {
+        if ( strLogin == null )
+        {
+            return null;
+        }
+
+        return resolveLogin( strLogin, _dao.selectDatabaseUserListForLogin( strLogin, plugin ) );
+    }
+
+    /**
+     * Choose the user of a login among the users that match it
+     *
+     * @param strLogin
+     *            The login
+     * @param listUsers
+     *            the users whose login matches the login, compared without case
+     * @return the user whose login is exactly the given one if there is exactly one, otherwise the only user of the list, otherwise
+     *         null
+     */
+    static DatabaseUser resolveLogin( String strLogin, Collection<DatabaseUser> listUsers )
+    {
+        if ( ( listUsers == null ) || listUsers.isEmpty( ) )
+        {
+            return null;
+        }
+
+        List<DatabaseUser> listExactMatches = listUsers.stream( ).filter( user -> strLogin.equals( user.getLogin( ) ) ).collect( Collectors.toList( ) );
+
+        if ( listExactMatches.size( ) == 1 )
+        {
+            return listExactMatches.get( 0 );
+        }
+
+        if ( listExactMatches.isEmpty( ) && ( listUsers.size( ) == 1 ) )
+        {
+            return listUsers.iterator( ).next( );
+        }
+
+        return null;
+    }
+
+    /**
+     * Tell whether a login, compared without case, is the login of a user other than the given one: a user can change the case of
+     * its own login, not take the login of another user
+     *
+     * @param strLogin
+     *            The login
+     * @param nUserId
+     *            the identifier of the user that would get the login, 0 for a new user
+     * @param plugin
+     *            The current plugin using this method
+     * @return true if another user has this login
+     */
+    public static boolean isLoginUsedByAnotherUser( String strLogin, int nUserId, Plugin plugin )
+    {
+        return _dao.selectDatabaseUserListForLogin( strLogin, plugin ).stream( ).anyMatch( user -> user.getUserId( ) != nUserId );
+    }
+
+    /**
      * Returns a collection of DatabaseUser objects for a email
      *
      * @param strEmail
@@ -217,12 +290,13 @@ public final class DatabaseUserHome
      */
     public static boolean checkPassword( String strLogin, String strPassword, Plugin plugin )
     {
-        IPassword storedPassword = _dao.loadPassword( strLogin, plugin );
+        // no user for the login: a dummy password is checked, so that the answer takes the same time
+        int nUserId = findDatabaseUserIdFromLogin( strLogin, plugin );
+        IPassword storedPassword = _dao.loadPassword( nUserId, plugin );
         boolean check = storedPassword.check( strPassword );
         if ( check && storedPassword.isLegacy( ) )
         {
             // upgrade password storage
-            int nUserId = findDatabaseUserIdFromLogin( strLogin, plugin );
             DatabaseUser databaseUser = findByPrimaryKey( nUserId, plugin );
             updatePassword( databaseUser, _passwordFactory.getPasswordFromCleartext( strPassword ), plugin );
         }
@@ -250,11 +324,13 @@ public final class DatabaseUserHome
      *            The login of the user
      * @param plugin
      *            The plugin
-     * @return The user id, or 0 if no user has this login.
+     * @return The user id, or 0 if no user has this login (resolved as {@link #findDatabaseUserByLogin(String, Plugin)} does).
      */
     public static int findDatabaseUserIdFromLogin( String strLogin, Plugin plugin )
     {
-        return _dao.findDatabaseUserIdFromLogin( strLogin, plugin );
+        DatabaseUser user = findDatabaseUserByLogin( strLogin, plugin );
+
+        return ( user == null ) ? 0 : user.getUserId( );
     }
 
     /**
@@ -469,7 +545,12 @@ public final class DatabaseUserHome
      */
     public static void updateUserLastLoginDate( String strLogin, Date dateLastLogin, Plugin plugin )
     {
-        _dao.updateUserLastLoginDate( strLogin, new java.sql.Timestamp( dateLastLogin.getTime( ) ), plugin );
+        int nUserId = findDatabaseUserIdFromLogin( strLogin, plugin );
+
+        if ( nUserId > 0 )
+        {
+            _dao.updateUserLastLoginDate( nUserId, new java.sql.Timestamp( dateLastLogin.getTime( ) ), plugin );
+        }
     }
 
     /**
@@ -499,7 +580,7 @@ public final class DatabaseUserHome
     }
 
     /**
-     * Find the users whose login is also the login of another user
+     * Find the users whose login is also the login of another user, the logins being compared without case
      *
      * @param plugin
      *            The plugin
@@ -508,5 +589,17 @@ public final class DatabaseUserHome
     public static List<List<Integer>> findDuplicatedLoginUserIds( Plugin plugin )
     {
         return _dao.findDuplicatedLoginUserIds( plugin );
+    }
+
+    /**
+     * Tell whether the database compares the logins without case
+     *
+     * @param plugin
+     *            The plugin
+     * @return true if it does, false if it does not, null if there is no login with a letter to check it
+     */
+    public static Boolean isLoginComparedWithoutCase( Plugin plugin )
+    {
+        return _dao.isLoginComparedWithoutCase( plugin );
     }
 }

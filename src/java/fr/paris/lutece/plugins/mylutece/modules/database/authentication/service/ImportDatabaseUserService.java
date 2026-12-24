@@ -366,7 +366,7 @@ public class ImportDatabaseUserService extends CSVReaderService
             String strAccessCode = strLineDataArray [0];
             String strEmail = strLineDataArray [3];
 
-            if ( DatabaseUserHome.findDatabaseUserIdFromLogin( strAccessCode, databasePlugin ) > 0 )
+            if ( !DatabaseUserHome.findDatabaseUsersListForLogin( strAccessCode, databasePlugin ).isEmpty( ) )
             {
                 String strMessage = I18nService.getLocalizedString( MESSAGE_ACCESS_CODE_ALREADY_USED, locale );
                 CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strMessage );

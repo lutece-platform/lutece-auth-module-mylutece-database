@@ -40,6 +40,7 @@ import jakarta.enterprise.inject.spi.CDI;
 
 import java.sql.Timestamp;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -59,7 +60,7 @@ public final class DatabaseHome
     }
 
     /**
-     * Find users by login
+     * Find the user of a login, resolved as {@link DatabaseUserHome#findDatabaseUserByLogin(String, Plugin)} does, named with its stored login
      *
      * @param strLogin
      *            the login
@@ -71,7 +72,9 @@ public final class DatabaseHome
      */
     public static BaseUser findLuteceUserByLogin( String strLogin, Plugin plugin, LuteceAuthentication authenticationService )
     {
-        return _dao.selectLuteceUserByLogin( strLogin, plugin, authenticationService );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, plugin );
+
+        return ( nUserId > 0 ) ? _dao.selectLuteceUserById( nUserId, plugin, authenticationService ) : null;
     }
 
     /**
@@ -85,7 +88,9 @@ public final class DatabaseHome
      */
     public static boolean findResetPasswordFromLogin( String strLogin, Plugin plugin )
     {
-        return _dao.selectResetPasswordFromLogin( strLogin, plugin );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, plugin );
+
+        return ( nUserId > 0 ) && _dao.selectResetPasswordFromUserId( nUserId, plugin );
     }
 
     /**
@@ -99,7 +104,9 @@ public final class DatabaseHome
      */
     public static Timestamp findPasswordMaxValideDateFromLogin( String strLogin, Plugin plugin )
     {
-        return _dao.selectPasswordMaxValideDateFromLogin( strLogin, plugin );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, plugin );
+
+        return ( nUserId > 0 ) ? _dao.selectPasswordMaxValideDateFromUserId( nUserId, plugin ) : null;
     }
 
     /**
@@ -127,7 +134,9 @@ public final class DatabaseHome
      */
     public static List<String> findUserRolesFromLogin( String strLogin, Plugin plugin )
     {
-        return _dao.selectUserRolesFromLogin( strLogin, plugin );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, plugin );
+
+        return ( nUserId > 0 ) ? _dao.selectUserRolesFromUserId( nUserId, plugin ) : new ArrayList<>( );
     }
 
     /**
@@ -169,7 +178,9 @@ public final class DatabaseHome
      */
     public static List<String> findUserGroupsFromLogin( String strLogin, Plugin plugin )
     {
-        return _dao.selectUserGroupsFromLogin( strLogin, plugin );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, plugin );
+
+        return ( nUserId > 0 ) ? _dao.selectUserGroupsFromUserId( nUserId, plugin ) : new ArrayList<>( );
     }
 
     /**
@@ -255,7 +266,12 @@ public final class DatabaseHome
      */
     public static void updateResetPasswordFromLogin( String strUserName, boolean bNewValue, Plugin plugin )
     {
-        _dao.updateResetPasswordFromLogin( strUserName, bNewValue, plugin );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strUserName, plugin );
+
+        if ( nUserId > 0 )
+        {
+            _dao.updateResetPasswordFromUserId( nUserId, bNewValue, plugin );
+        }
     }
 
     /**
@@ -269,6 +285,8 @@ public final class DatabaseHome
      */
     public static int findUserIdFromLogin( String strLogin, Plugin plugin )
     {
-        return _dao.findUserIdFromLogin( strLogin, plugin );
+        int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, plugin );
+
+        return ( nUserId > 0 ) ? nUserId : -1;
     }
 }

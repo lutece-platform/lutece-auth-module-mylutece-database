@@ -109,12 +109,12 @@ public class DatabaseUserHomeTest extends LuteceTestCase
         databaseUser.setLastName( strLogin );
         DatabaseUserHome.create( databaseUser, legacyPassword, plugin );
 
-        IPassword storedPassword = databaseUserDAO.loadPassword( strLogin, plugin );
+        IPassword storedPassword = databaseUserDAO.loadPassword( databaseUser.getUserId( ), plugin );
         assertTrue( storedPassword.isLegacy( ) );
 
         assertTrue( DatabaseUserHome.checkPassword( strLogin, password, plugin ) );
 
-        storedPassword = databaseUserDAO.loadPassword( strLogin, plugin );
+        storedPassword = databaseUserDAO.loadPassword( databaseUser.getUserId( ), plugin );
         assertFalse( storedPassword.isLegacy( ) );
 
         // check that the password is the same
