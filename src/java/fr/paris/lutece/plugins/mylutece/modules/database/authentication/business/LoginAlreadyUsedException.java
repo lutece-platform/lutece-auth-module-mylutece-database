@@ -47,6 +47,14 @@ public class LoginAlreadyUsedException extends RuntimeException
     private static final int MAX_CAUSE_DEPTH = 20;
 
     /**
+     * Constructor, for a violation reported by DAOUtil.executeUpdateUnlessConstraintViolation (no error to carry)
+     */
+    public LoginAlreadyUsedException( )
+    {
+        super( "The login is already used by another user" );
+    }
+
+    /**
      * Constructor
      *
      * @param cause

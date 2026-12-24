@@ -210,13 +210,18 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
 
             daoUtil.setInt( 6, databaseUser.getUserId( ) );
 
-            executeUpdateOfLogin( daoUtil );
+            // the unique constraint on the login refuses a login already used by another user: reported by the core without a critical log
+            if ( !daoUtil.executeUpdateUnlessConstraintViolation( ) )
+            {
+                throw new LoginAlreadyUsedException( );
+            }
         }
     }
 
     /**
-     * Executes a request that writes the login of a user: the unique constraint on the login refuses a login already used by another user (two
-     * requests with the same login made at the same time both pass the check of the free login)
+     * Executes the insertion of a user: the unique constraint on the login refuses a login already used by another user (two requests with the same
+     * login made at the same time both pass the check of the free login). DAOUtil.executeUpdateUnlessConstraintViolation does not read the
+     * generated keys, which the insertion needs: the violation is detected from the error of executeUpdate.
      *
      * @param daoUtil
      *            the request, ready to be executed
