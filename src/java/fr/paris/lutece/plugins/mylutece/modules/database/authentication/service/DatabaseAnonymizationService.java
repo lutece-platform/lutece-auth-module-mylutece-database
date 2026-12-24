@@ -45,12 +45,15 @@ import fr.paris.lutece.plugins.mylutece.business.attribute.MyLuteceUserFieldHome
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseHome;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUser;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserHome;
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.LoginAlreadyUsedException;
 import fr.paris.lutece.plugins.mylutece.service.IAnonymizationService;
 import fr.paris.lutece.plugins.mylutece.service.MyLutecePlugin;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.CryptoService;
+import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
 
@@ -73,6 +76,12 @@ public class DatabaseAnonymizationService implements IAnonymizationService
 
     // CONSTANTS
     private static final String CONSTANT_DEFAULT_ENCRYPT_ALGO = "SHA-256";
+    private static final String CONSTANT_LOGIN_VARIANT_SEPARATOR = "#";
+
+    /**
+     * Number of anonymized logins tried for a user: the first one is the encrypted login, the next ones also encrypt the identifier of the user
+     */
+    static final int MAX_ANONYMIZED_LOGIN_ATTEMPTS = 3;
     private Plugin _plugin = PluginService.getPlugin( DatabasePlugin.PLUGIN_NAME );
 
     /**
@@ -83,14 +92,16 @@ public class DatabaseAnonymizationService implements IAnonymizationService
     {
         DatabaseUser user = DatabaseUserHome.findByPrimaryKey( nUserId, _plugin );
 
+        if ( user == null )
+        {
+            return;
+        }
+
         String strEncryptionAlgorithme = AppPropertiesService.getProperty( PROPERTY_ANONYMIZATION_ENCRYPT_ALGO, CONSTANT_DEFAULT_ENCRYPT_ALGO );
         Plugin pluginMyLutece = PluginService.getPlugin( MyLutecePlugin.PLUGIN_NAME );
         Map<String, Boolean> anonymizationStatus = AttributeHome.getAnonymizationStatusUserStaticField( pluginMyLutece );
-
-        if ( Boolean.TRUE.equals( anonymizationStatus.get( PARAMETER_LOGIN ) ) )
-        {
-            user.setLogin( CryptoService.encrypt( user.getLogin( ), strEncryptionAlgorithme ) );
-        }
+        boolean bAnonymizeLogin = Boolean.TRUE.equals( anonymizationStatus.get( PARAMETER_LOGIN ) );
+        String strLogin = user.getLogin( );
 
         if ( Boolean.TRUE.equals( anonymizationStatus.get( PARAMETER_EMAIL ) ) )
         {
@@ -109,9 +120,14 @@ public class DatabaseAnonymizationService implements IAnonymizationService
 
         user.setStatus( DatabaseUser.STATUS_ANONYMIZED );
 
+        // the user is stored first: if its anonymized login cannot be stored, nothing else is changed
+        if ( !storeAnonymizedUser( user, strLogin, bAnonymizeLogin, strEncryptionAlgorithme ) )
+        {
+            return;
+        }
+
         DatabaseHome.removeGroupsForUser( nUserId, _plugin );
         DatabaseHome.removeRolesForUser( nUserId, _plugin );
-        DatabaseUserHome.update( user, _plugin );
 
         List<IAttribute> listAllAttributes = AttributeHome.findAll( locale, pluginMyLutece );
         List<IAttribute> listAttributesText = new ArrayList<>( );
@@ -135,6 +151,89 @@ public class DatabaseAnonymizationService implements IAnonymizationService
                 MyLuteceUserFieldHome.update( userField, pluginMyLutece );
             }
         }
+    }
+
+    /**
+     * Stores the anonymized user. The login must stay unique: the encrypted login is already the login of another user when an anonymized user had
+     * the same login (a login can be used again once its user is anonymized). Another anonymized login, which also encrypts the identifier of the
+     * user, is then tried, a bounded number of times. Within a transaction no other attempt is made: the transaction is rolled back (it cannot go on
+     * after the refusal on PostgreSQL).
+     *
+     * @param user
+     *            the user, with its anonymized fields except the login
+     * @param strLogin
+     *            the login of the user before the anonymization
+     * @param bAnonymizeLogin
+     *            true if the login is anonymized
+     * @param strEncryptionAlgorithme
+     *            the encryption algorithm
+     * @return true if the user is stored; false if it is left as it was (an error is logged with its identifier)
+     */
+    private boolean storeAnonymizedUser( DatabaseUser user, String strLogin, boolean bAnonymizeLogin, String strEncryptionAlgorithme )
+    {
+        int nMaxAttempts = bAnonymizeLogin ? MAX_ANONYMIZED_LOGIN_ATTEMPTS : 1;
+
+        for ( int nAttempt = 0; nAttempt < nMaxAttempts; nAttempt++ )
+        {
+            if ( bAnonymizeLogin )
+            {
+                user.setLogin( getAnonymizedLogin( strLogin, user.getUserId( ), nAttempt, strEncryptionAlgorithme ) );
+            }
+
+            try
+            {
+                DatabaseUserHome.update( user, _plugin );
+
+                return true;
+            }
+            catch( LoginAlreadyUsedException e )
+            {
+                if ( isTransactionInProgress( ) )
+                {
+                    DatabaseService.rollBackTransactionInProgress( _plugin );
+                    break;
+                }
+            }
+        }
+
+        AppLogService.error( "mylutece-database: the user {} is not anonymized, its anonymized login is already the login of another user; the user is left unchanged",
+                user.getUserId( ) );
+
+        return false;
+    }
+
+    /**
+     * Tells whether the anonymization runs within a transaction, which cannot go on after a refused request on PostgreSQL
+     *
+     * @return true if a transaction is in progress
+     */
+    boolean isTransactionInProgress( )
+    {
+        return TransactionManager.isTransactionInProgress( _plugin );
+    }
+
+    /**
+     * Gives an anonymized login
+     *
+     * @param strLogin
+     *            the login of the user
+     * @param nUserId
+     *            the identifier of the user
+     * @param nAttempt
+     *            the number of the attempt, from 0
+     * @param strEncryptionAlgorithme
+     *            the encryption algorithm
+     * @return the encrypted login for the first attempt, the encrypted login, identifier and attempt number for the next ones
+     */
+    static String getAnonymizedLogin( String strLogin, int nUserId, int nAttempt, String strEncryptionAlgorithme )
+    {
+        if ( nAttempt == 0 )
+        {
+            return CryptoService.encrypt( strLogin, strEncryptionAlgorithme );
+        }
+
+        return CryptoService.encrypt( strLogin + CONSTANT_LOGIN_VARIANT_SEPARATOR + nUserId + CONSTANT_LOGIN_VARIANT_SEPARATOR + nAttempt,
+                strEncryptionAlgorithme );
     }
 
     /**

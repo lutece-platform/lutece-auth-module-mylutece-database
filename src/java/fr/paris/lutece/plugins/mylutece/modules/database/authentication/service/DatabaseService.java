@@ -461,7 +461,7 @@ public class DatabaseService
      * @param plugin
      *            the plugin
      */
-    private static void rollBackTransactionInProgress( Plugin plugin )
+    static void rollBackTransactionInProgress( Plugin plugin )
     {
         if ( TransactionManager.isTransactionInProgress( plugin ) )
         {
