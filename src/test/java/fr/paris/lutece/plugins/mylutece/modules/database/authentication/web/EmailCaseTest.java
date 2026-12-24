@@ -33,10 +33,14 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.web;
 
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,7 +58,12 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
+import fr.paris.lutece.test.mocks.mail.MockMailbox;
 import jakarta.inject.Inject;
+import jakarta.mail.Address;
+import jakarta.mail.Message;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
 
 /**
  * The e-mails compared without case, as the databases of the sites do (collation lutece_ci on PostgreSQL, _ci collations on MariaDB/MySQL),
@@ -139,17 +148,43 @@ public class EmailCaseTest extends LuteceTestCase
         }
     }
 
-    private static Set<String> queuedRecipients( )
+    /**
+     * The recipients of the mails made by the request: the mail daemon, signaled when a mail is queued, may already have sent some of them to the
+     * test mailbox, so both the queue and the mailbox are read until the expected number of recipients is reached. Only the addresses of the
+     * accounts of this test are kept: a mail of an earlier test may still be sent meanwhile.
+     */
+    private Set<String> sentRecipients( int nExpected )
     {
-        Set<String> setRecipients = new HashSet<>( );
+        Set<String> setRecipients = ConcurrentHashMap.newKeySet( );
 
-        while ( MailService.getQueue( ).size( ) > 0 )
+        await( ).atMost( Duration.ofSeconds( 30 ) ).until( ( ) -> {
+            while ( MailService.getQueue( ).size( ) > 0 )
+            {
+                MailItem item = MailService.getQueue( ).consume( );
+                if ( item != null )
+                {
+                    addIfOfThisTest( setRecipients, item.getRecipientsTo( ) );
+                }
+            }
+            for ( MimeMessage message : MockMailbox.getMessages( ) )
+            {
+                for ( Address address : message.getRecipients( Message.RecipientType.TO ) )
+                {
+                    addIfOfThisTest( setRecipients, ( (InternetAddress) address ).getAddress( ) );
+                }
+            }
+            return setRecipients.size( ) >= nExpected;
+        } );
+
+        return new HashSet<>( setRecipients );
+    }
+
+    private void addIfOfThisTest( Set<String> setRecipients, String strAddress )
+    {
+        if ( strAddress != null && strAddress.toLowerCase( ).contains( _strName.toLowerCase( ) ) )
         {
-            MailItem item = MailService.getQueue( ).consume( );
-            setRecipients.add( item.getRecipientsTo( ) );
+            setRecipients.add( strAddress );
         }
-
-        return setRecipients;
     }
 
     @Test
@@ -161,7 +196,7 @@ public class EmailCaseTest extends LuteceTestCase
         assertFalse( strUrl.contains( "error_code" ), strUrl );
         assertNotNull( DatabaseUserKeyHome.findKeyByLogin( _first.getLogin( ) ), "a reinit key for the first account" );
         assertNotNull( DatabaseUserKeyHome.findKeyByLogin( _second.getLogin( ) ), "a reinit key for the second account" );
-        assertEquals( Set.of( _first.getEmail( ), _second.getEmail( ) ), queuedRecipients( ), "each mail goes to the stored e-mail of its account" );
+        assertEquals( Set.of( _first.getEmail( ), _second.getEmail( ) ), sentRecipients( 2 ), "each mail goes to the stored e-mail of its account" );
     }
 
     @Test
@@ -171,7 +206,7 @@ public class EmailCaseTest extends LuteceTestCase
         String strUrl = _app.doSendLogin( newRequest( _strName.toUpperCase( ) + "@JUNIT.FR" ) );
 
         assertFalse( strUrl.contains( "error_code" ), strUrl );
-        assertEquals( Set.of( _first.getEmail( ), _second.getEmail( ) ), queuedRecipients( ), "each mail goes to the stored e-mail of its account" );
+        assertEquals( Set.of( _first.getEmail( ), _second.getEmail( ) ), sentRecipients( 2 ), "each mail goes to the stored e-mail of its account" );
     }
 
     @Test
