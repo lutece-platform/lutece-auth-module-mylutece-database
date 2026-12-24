@@ -33,9 +33,6 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.business;
 
-import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
-
 /**
  * Thrown when the database refuses to store a user because its login is already used by another user (unique constraint on the login): two creations
  * with the same login made at the same time both pass the check of the free login, the database keeps one of them
@@ -43,61 +40,12 @@ import java.sql.SQLIntegrityConstraintViolationException;
 public class LoginAlreadyUsedException extends RuntimeException
 {
     private static final long serialVersionUID = 6170219395385066181L;
-    private static final String SQL_STATE_CLASS_INTEGRITY_CONSTRAINT_VIOLATION = "23";
-    private static final int MAX_CAUSE_DEPTH = 20;
 
     /**
-     * Constructor, for a violation reported by DAOUtil.executeUpdateUnlessConstraintViolation (no error to carry)
+     * Constructor, for a violation reported by DAOUtil.executeUpdateUnlessConstraintViolation
      */
     public LoginAlreadyUsedException( )
     {
         super( "The login is already used by another user" );
-    }
-
-    /**
-     * Constructor
-     *
-     * @param cause
-     *            the error of the database
-     */
-    public LoginAlreadyUsedException( Throwable cause )
-    {
-        super( "The login is already used by another user", cause );
-    }
-
-    /**
-     * Tells whether an error of the database is an integrity constraint violation, in a portable way: the SQL standard SQLState class 23 (MariaDB,
-     * MySQL, PostgreSQL, HSQLDB) of the error or of one of its causes
-     *
-     * @param e
-     *            the error
-     * @return true for an integrity constraint violation
-     */
-    public static boolean isIntegrityConstraintViolation( Throwable e )
-    {
-        Throwable cause = e;
-        int nDepth = 0;
-
-        while ( ( cause != null ) && ( nDepth++ < MAX_CAUSE_DEPTH ) )
-        {
-            if ( cause instanceof SQLIntegrityConstraintViolationException )
-            {
-                return true;
-            }
-
-            if ( cause instanceof SQLException )
-            {
-                String strSqlState = ( (SQLException) cause ).getSQLState( );
-
-                if ( ( strSqlState != null ) && strSqlState.startsWith( SQL_STATE_CLASS_INTEGRITY_CONSTRAINT_VIOLATION ) )
-                {
-                    return true;
-                }
-            }
-
-            cause = cause.getCause( );
-        }
-
-        return false;
     }
 }
