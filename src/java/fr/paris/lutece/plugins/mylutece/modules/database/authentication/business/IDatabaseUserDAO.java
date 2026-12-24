@@ -57,7 +57,7 @@ public interface IDatabaseUserDAO
      * @param plugin
      *            The Plugin using this data access service
      */
-    void insert( DatabaseUser databaseUser, IPassword password, Plugin plugin );
+    void insert( DatabaseUser databaseUser, IPassword password, Plugin plugin ) throws LoginAlreadyUsedException;
 
     /**
      * Load the data of DatabaseUser from the table
@@ -88,7 +88,7 @@ public interface IDatabaseUserDAO
      * @param plugin
      *            The Plugin using this data access service
      */
-    void store( DatabaseUser databaseUser, Plugin plugin );
+    void store( DatabaseUser databaseUser, Plugin plugin ) throws LoginAlreadyUsedException;
 
     /**
      * Update the record in the table
@@ -358,5 +358,24 @@ public interface IDatabaseUserDAO
      * @return The list of DatabaseUsers found
      */
     List<DatabaseUser> loadUsersByIds( List<Integer> userIds, Plugin plugin );
+
+    /**
+     * Tells whether the table of the users has a unique index on the login only (the unique constraint added by the installation or the upgrade
+     * scripts)
+     *
+     * @param plugin
+     *            The plugin
+     * @return true if the database refuses two users with the same login
+     */
+    boolean hasLoginUniqueConstraint( Plugin plugin );
+
+    /**
+     * Find the users whose login is also the login of another user, as the database compares logins (its collation)
+     *
+     * @param plugin
+     *            The plugin
+     * @return the identifiers of these users, one list per shared login, each sorted; the logins are not returned
+     */
+    List<List<Integer>> findDuplicatedLoginUserIds( Plugin plugin );
 }
 

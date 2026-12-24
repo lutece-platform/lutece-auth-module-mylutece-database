@@ -485,4 +485,28 @@ public final class DatabaseUserHome
     {
         return _dao.loadUsersByIds( userIds, plugin );
     }
+
+    /**
+     * Tells whether the database refuses two users with the same login (unique constraint on the login)
+     *
+     * @param plugin
+     *            The plugin
+     * @return true if the unique constraint on the login is present
+     */
+    public static boolean hasLoginUniqueConstraint( Plugin plugin )
+    {
+        return _dao.hasLoginUniqueConstraint( plugin );
+    }
+
+    /**
+     * Find the users whose login is also the login of another user
+     *
+     * @param plugin
+     *            The plugin
+     * @return the identifiers of these users, one list per shared login; the logins are not returned
+     */
+    public static List<List<Integer>> findDuplicatedLoginUserIds( Plugin plugin )
+    {
+        return _dao.findDuplicatedLoginUserIds( plugin );
+    }
 }

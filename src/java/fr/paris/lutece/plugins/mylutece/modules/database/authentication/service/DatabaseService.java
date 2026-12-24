@@ -74,6 +74,7 @@ import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserRoleRemovalListener;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.GroupRoleRemovalListener;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.GroupRoleHome;
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.LoginAlreadyUsedException;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.parameter.IDatabaseUserParameterService;
 import fr.paris.lutece.plugins.mylutece.service.MyLutecePlugin;
 import fr.paris.lutece.plugins.mylutece.util.SecurityUtils;
@@ -99,6 +100,7 @@ import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import fr.paris.lutece.util.password.IPasswordFactory;
+import fr.paris.lutece.util.sql.TransactionManager;
 import fr.paris.lutece.util.url.UrlItem;
 
 /**
@@ -432,13 +434,39 @@ public class DatabaseService
      * @param plugin
      *            the plugin
      * @return the new database user with a new ID
+     * @throws LoginAlreadyUsedException
+     *             if the database refuses the login, already used by another user (created at the same time): the transaction in progress, if any, is
+     *             rolled back
      */
     public DatabaseUser doCreateUser( DatabaseUser user, String strPassword, Plugin plugin )
     {
         user.setPasswordMaxValidDate( SecurityUtils.getPasswordMaxValidDate( _userParamService, plugin ) );
         user.setAccountMaxValidDate( SecurityUtils.getAccountMaxValidDate( _userParamService, plugin ) );
 
-        return DatabaseUserHome.create( user, _passwordFactory.getPasswordFromCleartext( strPassword ), plugin );
+        try
+        {
+            return DatabaseUserHome.create( user, _passwordFactory.getPasswordFromCleartext( strPassword ), plugin );
+        }
+        catch( LoginAlreadyUsedException e )
+        {
+            rollBackTransactionInProgress( plugin );
+            throw e;
+        }
+    }
+
+    /**
+     * Rolls back the transaction in progress, if any, after the database refused a login: on PostgreSQL the transaction can no longer be used after
+     * an integrity constraint violation (no savepoint is set)
+     *
+     * @param plugin
+     *            the plugin
+     */
+    private static void rollBackTransactionInProgress( Plugin plugin )
+    {
+        if ( TransactionManager.isTransactionInProgress( plugin ) )
+        {
+            TransactionManager.rollBack( plugin );
+        }
     }
 
     /**
@@ -493,10 +521,20 @@ public class DatabaseService
      *            the user
      * @param plugin
      *            the plugin
+     * @throws LoginAlreadyUsedException
+     *             if the database refuses the new login, already used by another user: the transaction in progress, if any, is rolled back
      */
     public void doUpdateUser( DatabaseUser user, Plugin plugin )
     {
-        DatabaseUserHome.update( user, plugin );
+        try
+        {
+            DatabaseUserHome.update( user, plugin );
+        }
+        catch( LoginAlreadyUsedException e )
+        {
+            rollBackTransactionInProgress( plugin );
+            throw e;
+        }
     }
 
     /**

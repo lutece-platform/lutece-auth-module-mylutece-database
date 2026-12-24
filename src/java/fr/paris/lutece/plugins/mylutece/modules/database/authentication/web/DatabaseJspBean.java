@@ -45,6 +45,7 @@ import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserWrapper;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserFilter;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserHome;
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.LoginAlreadyUsedException;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.Group;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.GroupHome;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.GroupRoleHome;
@@ -537,7 +538,16 @@ public class DatabaseJspBean extends MVCAdminJspBean
         databaseUser.setLogin( strLogin );
         databaseUser.setStatus( DatabaseUser.STATUS_ACTIVATED );
 
-        _databaseService.doCreateUser( databaseUser, strFirstPassword, getPlugin( ) );
+        try
+        {
+            _databaseService.doCreateUser( databaseUser, strFirstPassword, getPlugin( ) );
+        }
+        catch( LoginAlreadyUsedException e )
+        {
+            // the login was taken by a user created at the same time, after the check above: same answer as the check
+            return redirect( request, AdminMessageService.getMessageUrlReturningTo( request, MESSAGE_USER_EXIST, AdminMessage.TYPE_STOP, strReturnUrl ) );
+        }
+
         _databaseService.doModifyResetPassword( databaseUser, true, getPlugin( ) );
         MyLuteceUserFieldService.doCreateUserFields( databaseUser.getUserId( ), request, getLocale( ) );
 
@@ -679,7 +689,17 @@ public class DatabaseJspBean extends MVCAdminJspBean
         databaseUser.setLastName( strLastName );
         databaseUser.setLogin( strLogin );
 
-        _databaseService.doUpdateUser( databaseUser, getPlugin( ) );
+        try
+        {
+            _databaseService.doUpdateUser( databaseUser, getPlugin( ) );
+        }
+        catch( LoginAlreadyUsedException e )
+        {
+            // the login was taken by a user created or modified at the same time, after the check above: same answer as the check
+            return redirect( request, AdminMessageService.getMessageUrlReturningTo( request, MESSAGE_USER_EXIST, AdminMessage.TYPE_STOP,
+                    getModifyUserReturnUrl( request, databaseUser.getUserId( ) ) ) );
+        }
+
         MyLuteceUserFieldService.doModifyUserFields( databaseUser.getUserId( ), request, getLocale( ), getUser( ) );
 
         return redirect( request, getUserViewUrl( VIEW_MODIFY_USER, databaseUser.getUserId( ) ) );

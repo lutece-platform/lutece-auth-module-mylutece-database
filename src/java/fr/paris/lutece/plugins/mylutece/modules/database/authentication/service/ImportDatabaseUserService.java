@@ -51,6 +51,7 @@ import fr.paris.lutece.plugins.mylutece.business.attribute.MyLuteceUserFieldHome
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseHome;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUser;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserHome;
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.LoginAlreadyUsedException;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.parameter.IDatabaseUserParameterService;
 import fr.paris.lutece.plugins.mylutece.service.MyLutecePlugin;
 import fr.paris.lutece.plugins.mylutece.service.attribute.MyLuteceUserFieldListenerService;
@@ -169,7 +170,20 @@ public class ImportDatabaseUserService extends CSVReaderService
         {
             // We create the user
             String strPassword = SecurityUtils.makePassword( _userParamService, databasePlugin );
-            _databaseService.doCreateUser( user, strPassword, databasePlugin );
+
+            try
+            {
+                _databaseService.doCreateUser( user, strPassword, databasePlugin );
+            }
+            catch( LoginAlreadyUsedException e )
+            {
+                // the access code was taken by a user created at the same time, after the check of the line: same message as the check
+                String strMessage = I18nService.getLocalizedString( MESSAGE_ACCESS_CODE_ALREADY_USED, locale );
+                listMessages.add( new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strMessage ) );
+
+                return listMessages;
+            }
+
             notifyUserAccountCreated( user, strPassword, locale, AppPathService.getProdUrl( strBaseUrl ) );
         }
 

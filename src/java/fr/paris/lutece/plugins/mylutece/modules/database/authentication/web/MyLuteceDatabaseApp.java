@@ -57,6 +57,7 @@ import fr.paris.lutece.plugins.mylutece.business.attribute.IAttribute;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseHome;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUser;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserHome;
+import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.LoginAlreadyUsedException;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.IDatabaseUserFactory;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.key.DatabaseUserKey;
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.service.DatabasePlugin;
@@ -1348,7 +1349,18 @@ public class MyLuteceDatabaseApp extends MVCApplication
 
             int nStatus = bAccountCreationValidationEmail ? DatabaseUser.STATUS_NOT_ACTIVATED : DatabaseUser.STATUS_ACTIVATED;
             databaseUser.setStatus( nStatus );
-            databaseUser = _databaseService.doCreateUser( databaseUser, strPassword, _plugin );
+
+            try
+            {
+                databaseUser = _databaseService.doCreateUser( databaseUser, strPassword, _plugin );
+            }
+            catch( LoginAlreadyUsedException e )
+            {
+                // the login was taken by an account created at the same time, after the check above: same answer as the check
+                url.addParameter( PARAMETER_ERROR_CODE, ERROR_LOGIN_ALREADY_EXISTS );
+
+                return url.getUrl( );
+            }
 
             int nUserId = DatabaseUserHome.findDatabaseUserIdFromLogin( strLogin, _plugin );
 

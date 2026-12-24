@@ -103,3 +103,17 @@ CREATE SEQUENCE IF NOT EXISTS mylutece_database_user_mylutece_database_user_id_s
 ALTER SEQUENCE mylutece_database_user_mylutece_database_user_id_seq OWNED BY mylutece_database_user.mylutece_database_user_id;
 ALTER TABLE mylutece_database_user ALTER COLUMN mylutece_database_user_id SET DEFAULT nextval( 'mylutece_database_user_mylutece_database_user_id_seq' );
 SELECT setval( pg_get_serial_sequence( 'mylutece_database_user', 'mylutece_database_user_id' ), COALESCE( ( SELECT MAX( mylutece_database_user_id ) FROM mylutece_database_user ), 0 ) + 1, false );
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-mylutece_database_user-login-unique dbms:mariadb,mysql
+-- preconditions onFail:CONTINUE onError:CONTINUE
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = database() AND table_name = 'mylutece_database_user' AND constraint_name = 'uk_mylutece_database_user_login'
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT login FROM mylutece_database_user GROUP BY login HAVING COUNT(*) > 1 ) d
+-- comment Two users can no longer get the same login: the check of a free login and the insert are two requests, two creations made at the same time both passed the check. The constraint is added only when no login is shared by several users (logins compared with the collation of the column); while some are, the changeset is attempted again at each start and the plugin logs the identifiers of the users concerned at each start: the duplicates are never resolved automatically
+ALTER TABLE mylutece_database_user ADD CONSTRAINT uk_mylutece_database_user_login UNIQUE ( login );
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-mylutece_database_user-login-unique-postgreSQL dbms:postgresql
+-- preconditions onFail:CONTINUE onError:CONTINUE
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = current_schema() AND table_name = 'mylutece_database_user' AND constraint_name = 'uk_mylutece_database_user_login'
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT login FROM mylutece_database_user GROUP BY login HAVING COUNT(*) > 1 ) d
+-- comment PostgreSQL twin of the block above (case-sensitive comparison of the logins)
+ALTER TABLE mylutece_database_user ADD CONSTRAINT uk_mylutece_database_user_login UNIQUE ( login );

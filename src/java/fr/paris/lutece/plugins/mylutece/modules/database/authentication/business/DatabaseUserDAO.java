@@ -33,15 +33,24 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.business;
 
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import org.apache.commons.collections.CollectionUtils;
 
+import fr.paris.lutece.portal.service.database.PluginConnectionService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.util.password.IPassword;
 import fr.paris.lutece.util.password.IPasswordFactory;
 import fr.paris.lutece.util.sql.DAOUtil;
@@ -88,6 +97,11 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
     private static final String SQL_QUERY_UPDATE_REACTIVATE_ACCOUNT = " UPDATE mylutece_database_user SET nb_alerts_sent = 0, account_max_valid_date = ? WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_SELECT_NB_ALERT_SENT = " SELECT nb_alerts_sent FROM mylutece_database_user WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_SELECT_BY_IDS = " SELECT mylutece_database_user_id, login, name_family, name_given, email, is_active, account_max_valid_date FROM mylutece_database_user WHERE mylutece_database_user_id IN ( ";
+    private static final String SQL_QUERY_SELECT_DUPLICATED_LOGIN_USER_IDS = " SELECT u.mylutece_database_user_id, d.id_first FROM mylutece_database_user u "
+            + " INNER JOIN ( SELECT login, MIN( mylutece_database_user_id ) AS id_first FROM mylutece_database_user GROUP BY login HAVING COUNT(*) > 1 ) d ON u.login = d.login "
+            + " ORDER BY d.id_first, u.mylutece_database_user_id ";
+    private static final String TABLE_USER = "mylutece_database_user";
+    private static final String COLUMN_LOGIN = "login";
     private static final String CONSTANT_CLOSE_PARENTHESIS = " ) ";
     private static final String CONSTANT_COMMA = ", ";
 
@@ -122,7 +136,7 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
                 daoUtil.setLong( 8, databaseUser.getAccountMaxValidDate( ).getTime( ) );
             }
 
-            daoUtil.executeUpdate( );
+            executeUpdateOfLogin( daoUtil );
 
             if ( daoUtil.nextGeneratedKey( ) )
             {
@@ -193,8 +207,141 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
 
             daoUtil.setInt( 6, databaseUser.getUserId( ) );
 
+            executeUpdateOfLogin( daoUtil );
+        }
+    }
+
+    /**
+     * Executes a request that writes the login of a user: the unique constraint on the login refuses a login already used by another user (two
+     * requests with the same login made at the same time both pass the check of the free login)
+     *
+     * @param daoUtil
+     *            the request, ready to be executed
+     * @throws LoginAlreadyUsedException
+     *             if the database refuses the request because of an integrity constraint
+     */
+    private static void executeUpdateOfLogin( DAOUtil daoUtil )
+    {
+        try
+        {
             daoUtil.executeUpdate( );
         }
+        catch( AppException e )
+        {
+            if ( LoginAlreadyUsedException.isIntegrityConstraintViolation( e ) )
+            {
+                throw new LoginAlreadyUsedException( e );
+            }
+
+            throw e;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean hasLoginUniqueConstraint( Plugin plugin )
+    {
+        PluginConnectionService connectionService = plugin.getConnectionService( );
+        Connection connection = connectionService.getConnection( );
+
+        try
+        {
+            DatabaseMetaData metaData = connection.getMetaData( );
+
+            // the case of the stored table name depends on the database: lower case (MariaDB, MySQL, PostgreSQL) or upper case (HSQLDB)
+            for ( String strTable : new String [ ] {
+                    TABLE_USER, TABLE_USER.toUpperCase( Locale.ROOT )
+            } )
+            {
+                if ( hasUniqueIndexOnLoginOnly( metaData, connection.getCatalog( ), connection.getSchema( ), strTable ) )
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch( SQLException e )
+        {
+            throw new AppException( "Unable to read the indexes of " + TABLE_USER, e );
+        }
+        finally
+        {
+            connectionService.freeConnection( connection );
+        }
+    }
+
+    /**
+     * Tells whether a table has a unique index made of the login column only
+     *
+     * @param metaData
+     *            the metadata of the database
+     * @param strCatalog
+     *            the catalog of the connection
+     * @param strSchema
+     *            the schema of the connection
+     * @param strTable
+     *            the table name
+     * @return true if such an index exists
+     * @throws SQLException
+     *             if the metadata cannot be read
+     */
+    private static boolean hasUniqueIndexOnLoginOnly( DatabaseMetaData metaData, String strCatalog, String strSchema, String strTable ) throws SQLException
+    {
+        // index name -> true while every column of the index is the login
+        Map<String, Boolean> mapUniqueIndexes = new HashMap<>( );
+
+        try ( ResultSet resultSet = metaData.getIndexInfo( strCatalog, strSchema, strTable, true, false ) )
+        {
+            while ( resultSet.next( ) )
+            {
+                String strIndex = resultSet.getString( "INDEX_NAME" );
+                String strColumn = resultSet.getString( "COLUMN_NAME" );
+
+                if ( ( strIndex != null ) && !resultSet.getBoolean( "NON_UNIQUE" ) )
+                {
+                    mapUniqueIndexes.merge( strIndex, COLUMN_LOGIN.equalsIgnoreCase( strColumn ), Boolean::logicalAnd );
+                }
+            }
+        }
+
+        return mapUniqueIndexes.containsValue( Boolean.TRUE );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<List<Integer>> findDuplicatedLoginUserIds( Plugin plugin )
+    {
+        List<List<Integer>> listGroups = new ArrayList<>( );
+
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_DUPLICATED_LOGIN_USER_IDS, plugin ) )
+        {
+            daoUtil.executeQuery( );
+
+            int nCurrentGroup = -1;
+            List<Integer> listCurrent = null;
+
+            while ( daoUtil.next( ) )
+            {
+                int nIdUser = daoUtil.getInt( 1 );
+                int nIdFirst = daoUtil.getInt( 2 );
+
+                if ( ( listCurrent == null ) || ( nIdFirst != nCurrentGroup ) )
+                {
+                    listCurrent = new ArrayList<>( );
+                    listGroups.add( listCurrent );
+                    nCurrentGroup = nIdFirst;
+                }
+
+                listCurrent.add( nIdUser );
+            }
+        }
+
+        return listGroups;
     }
 
     /**

@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.service;
 
 import fr.paris.lutece.portal.service.plugin.PluginDefaultImplementation;
+import fr.paris.lutece.portal.service.util.AppLogService;
 
 /**
  * class DatabasePlugin
@@ -44,4 +45,28 @@ public class DatabasePlugin extends PluginDefaultImplementation
      * The plugin name
      */
     public static final String PLUGIN_NAME = "mylutece-database";
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void init( )
+    {
+        super.init( );
+
+        if ( !isInstalled( ) || ( getConnectionService( ) == null ) )
+        {
+            return;
+        }
+
+        // the database scripts ran before the plugins are initialized
+        try
+        {
+            LoginUniqueConstraintCheck.check( this );
+        }
+        catch( RuntimeException e )
+        {
+            AppLogService.error( "mylutece-database: unable to check the unique constraint on the login of the users", e );
+        }
+    }
 }
