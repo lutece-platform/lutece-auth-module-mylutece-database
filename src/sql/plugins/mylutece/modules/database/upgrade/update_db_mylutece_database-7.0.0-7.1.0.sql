@@ -125,3 +125,10 @@ ALTER TABLE mylutece_database_user ADD CONSTRAINT uk_mylutece_database_user_logi
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM ( SELECT login FROM mylutece_database_user GROUP BY login HAVING COUNT(*) > 1 ) d
 -- comment PostgreSQL twin of the block above, added once the column compares the logins without case (collation lutece_ci, changeset above)
 ALTER TABLE mylutece_database_user ADD CONSTRAINT uk_mylutece_database_user_login UNIQUE ( login );
+
+-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-mylutece_database_user-email-ci dbms:postgresql
+-- preconditions onFail:MARK_RAN onError:HALT
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM ( SELECT 'x' COLLATE lutece_ci AS probe ) p
+-- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'mylutece_database_user' AND column_name = 'email' AND collation_name = 'lutece_ci'
+-- comment The e-mails are compared without case, as the default collations of MariaDB/MySQL do: the lost password and lost login pages and the check of the import find the users of an e-mail whatever the case typed. The collation lutece_ci is created by lutece-core (8.1.0): without it the upgrade stops here. Several users can share an e-mail (no constraint on the column): the conversion never fails on the data
+ALTER TABLE mylutece_database_user ALTER COLUMN email TYPE varchar(100) COLLATE lutece_ci;

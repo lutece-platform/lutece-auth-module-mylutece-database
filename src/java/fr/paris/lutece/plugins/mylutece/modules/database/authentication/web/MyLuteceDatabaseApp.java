@@ -1968,7 +1968,8 @@ public class MyLuteceDatabaseApp extends MVCApplication
 
                     String strSubject = ( referenceItem == null ) ? StringUtils.EMPTY : referenceItem.getName( );
 
-                    MailService.sendMailHtml( strEmail, strSender, MailService.getNoReplyEmail( ), strSubject, template.getHtml( ) );
+                    // to the stored e-mail of the account, whose case may differ from the typed one (e-mails compared without case)
+                    MailService.sendMailHtml( user.getEmail( ), strSender, MailService.getNoReplyEmail( ), strSubject, template.getHtml( ) );
                 }
             }
 
@@ -2052,7 +2053,8 @@ public class MyLuteceDatabaseApp extends MVCApplication
                         model.put( MARK_LOGIN_URL, AppPathService.getTrustedBaseUrl( request ) + JSP_URL_MYLUTECE_LOGIN );
 
                         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_EMAIL_LOST_LOGIN, _locale, model );
-                        MailService.sendMailHtml( strEmail, strSenderName, strSenderEmail, strObject, template.getHtml( ) );
+                        // to the stored e-mail of the account, whose case may differ from the typed one (e-mails compared without case)
+                        MailService.sendMailHtml( user.getEmail( ), strSenderName, strSenderEmail, strObject, template.getHtml( ) );
                     }
                 }
             }
