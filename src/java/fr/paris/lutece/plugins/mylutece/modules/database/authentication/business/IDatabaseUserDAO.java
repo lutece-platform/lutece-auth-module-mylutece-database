@@ -48,15 +48,6 @@ import java.util.List;
 public interface IDatabaseUserDAO
 {
     /**
-     * Generates a new primary key
-     * 
-     * @param plugin
-     *            The Plugin using this data access service
-     * @return The new primary key
-     */
-    int newPrimaryKey( Plugin plugin );
-
-    /**
      * Insert a new record in the table.
      *
      * @param databaseUser

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.business;
 
+import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -57,9 +58,8 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
 {
     // Constants
     private static final String PERCENT = "%";
-    private static final String SQL_QUERY_NEW_PK = " SELECT max( mylutece_database_user_id ) FROM mylutece_database_user ";
     private static final String SQL_QUERY_SELECT = " SELECT mylutece_database_user_id, login, name_family, name_given, email, is_active, account_max_valid_date FROM mylutece_database_user WHERE mylutece_database_user_id = ?";
-    private static final String SQL_QUERY_INSERT = " INSERT INTO mylutece_database_user ( mylutece_database_user_id, login, name_family, name_given, email, is_active, password, password_max_valid_date, account_max_valid_date ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? ) ";
+    private static final String SQL_QUERY_INSERT = " INSERT INTO mylutece_database_user ( login, name_family, name_given, email, is_active, password, password_max_valid_date, account_max_valid_date ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ? ) ";
     private static final String SQL_QUERY_DELETE = " DELETE FROM mylutece_database_user WHERE mylutece_database_user_id = ?  ";
     private static final String SQL_QUERY_UPDATE = " UPDATE mylutece_database_user SET login = ?, name_family = ?, name_given = ?, email = ?, is_active = ? WHERE mylutece_database_user_id = ? ";
     private static final String SQL_QUERY_UPDATE_PASSWORD = " UPDATE mylutece_database_user SET password = ?, password_max_valid_date = ? WHERE mylutece_database_user_id = ? ";
@@ -101,51 +101,33 @@ public class DatabaseUserDAO implements IDatabaseUserDAO
      * {@inheritDoc}
      */
     @Override
-    public int newPrimaryKey( Plugin plugin )
-    {
-        int nKey = 1;
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_NEW_PK, plugin ) )
-        {
-            daoUtil.executeQuery( );
-
-            if ( daoUtil.next( ) )
-            {
-                nKey = daoUtil.getInt( 1 ) + 1;
-            }
-
-        }
-
-        return nKey;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public void insert( DatabaseUser databaseUser, IPassword password, Plugin plugin )
     {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, plugin ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS, plugin ) )
         {
-            databaseUser.setUserId( newPrimaryKey( plugin ) );
-            daoUtil.setInt( 1, databaseUser.getUserId( ) );
-            daoUtil.setString( 2, databaseUser.getLogin( ) );
-            daoUtil.setString( 3, databaseUser.getLastName( ) );
-            daoUtil.setString( 4, databaseUser.getFirstName( ) );
-            daoUtil.setString( 5, databaseUser.getEmail( ) );
-            daoUtil.setInt( 6, databaseUser.getStatus( ) );
-            daoUtil.setString( 7, password.getStorableRepresentation( ) );
-            daoUtil.setTimestamp( 8, databaseUser.getPasswordMaxValidDate( ) );
+            daoUtil.setString( 1, databaseUser.getLogin( ) );
+            daoUtil.setString( 2, databaseUser.getLastName( ) );
+            daoUtil.setString( 3, databaseUser.getFirstName( ) );
+            daoUtil.setString( 4, databaseUser.getEmail( ) );
+            daoUtil.setInt( 5, databaseUser.getStatus( ) );
+            daoUtil.setString( 6, password.getStorableRepresentation( ) );
+            daoUtil.setTimestamp( 7, databaseUser.getPasswordMaxValidDate( ) );
 
             if ( databaseUser.getAccountMaxValidDate( ) == null )
             {
-                daoUtil.setLongNull( 9 );
+                daoUtil.setLongNull( 8 );
             }
             else
             {
-                daoUtil.setLong( 9, databaseUser.getAccountMaxValidDate( ).getTime( ) );
+                daoUtil.setLong( 8, databaseUser.getAccountMaxValidDate( ).getTime( ) );
             }
 
             daoUtil.executeUpdate( );
+
+            if ( daoUtil.nextGeneratedKey( ) )
+            {
+                databaseUser.setUserId( daoUtil.getGeneratedKeyInt( 1 ) );
+            }
         }
     }
 
