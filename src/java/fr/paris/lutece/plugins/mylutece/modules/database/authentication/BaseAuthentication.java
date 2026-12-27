@@ -85,7 +85,8 @@ import fr.paris.lutece.portal.service.security.LoginRedirectException;
 import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.BeanUtils;
 import fr.paris.lutece.util.ReferenceItem;
@@ -109,6 +110,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named( "mylutece-database.authentication" )
 public class BaseAuthentication extends PortalAuthentication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // //////////////////////////////////////////////////////////////////////////////////////////////
     // Constants
 
@@ -292,7 +294,7 @@ public class BaseAuthentication extends PortalAuthentication
         // Unable to find the user
         if ( ( user == null ) || !databaseService.isUserActive( strUserName, plugin ) )
         {
-            AppLogService.info( "Unable to find user in the database : {}", strUserName );
+            LOGGER.info( "Unable to find user in the database : {}", strUserName );
 
             if ( bEnableCaptchaAfterFailure )
             {
@@ -307,7 +309,7 @@ public class BaseAuthentication extends PortalAuthentication
         // Check password
         if ( !databaseService.checkPassword( strUserName, strUserPassword, plugin ) )
         {
-            AppLogService.info( "User login : Incorrect login or password : {}", strUserName );
+            LOGGER.info( "User login : Incorrect login or password : {}", strUserName );
 
             // This failure locks the login: the user can be sent the link that unlocks it (sent once, as the refusals of the lock are not logged)
             if ( ( nMaxFailed > 0 ) && ( nIntervalMinutes > 0 ) && ( nNbFailed + 1 == nMaxFailed ) )

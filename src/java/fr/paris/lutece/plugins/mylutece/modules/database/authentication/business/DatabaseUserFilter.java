@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.business;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.url.UrlItem;
 
@@ -51,6 +52,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class DatabaseUserFilter implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants
     private static final String EQUAL = "=";
     private static final String AMPERSAND = "&";
@@ -225,7 +227,7 @@ public class DatabaseUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
     }
 
@@ -252,7 +254,7 @@ public class DatabaseUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
 
         return sbUrlAttributes.toString( );

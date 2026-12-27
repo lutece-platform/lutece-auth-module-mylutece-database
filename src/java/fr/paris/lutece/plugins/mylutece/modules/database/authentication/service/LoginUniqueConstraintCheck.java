@@ -39,7 +39,8 @@ import java.util.stream.Collectors;
 
 import fr.paris.lutece.plugins.mylutece.modules.database.authentication.business.DatabaseUserHome;
 import fr.paris.lutece.portal.service.plugin.Plugin;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Checks at startup that the database refuses two users with the same login and compares the logins without case. The unique constraint on the
@@ -52,6 +53,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  */
 public final class LoginUniqueConstraintCheck
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Private constructor
      */
@@ -92,7 +94,7 @@ public final class LoginUniqueConstraintCheck
         }
 
         String strMessage = String.join( " ", listProblems );
-        AppLogService.error( strMessage );
+        LOGGER.error( strMessage );
 
         return strMessage;
     }

@@ -34,13 +34,15 @@
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.service;
 
 import fr.paris.lutece.portal.service.plugin.PluginDefaultImplementation;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * class DatabasePlugin
  */
 public class DatabasePlugin extends PluginDefaultImplementation
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * The plugin name
      */
@@ -66,7 +68,7 @@ public class DatabasePlugin extends PluginDefaultImplementation
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "mylutece-database: unable to check the unique constraint on the login of the users", e );
+            LOGGER.error( "mylutece-database: unable to check the unique constraint on the login of the users", e );
         }
     }
 }

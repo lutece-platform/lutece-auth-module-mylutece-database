@@ -65,7 +65,8 @@ import fr.paris.lutece.portal.service.mail.MailService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -76,6 +77,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public class ImportDatabaseUserService extends CSVReaderService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String MESSAGE_NO_STATUS = "module.mylutece.database.import_users_from_file.importNoStatus";
     private static final String MESSAGE_ACCESS_CODE_ALREADY_USED = "module.mylutece.database.message.user_exist";
     private static final String MESSAGE_EMAIL_ALREADY_USED = "module.mylutece.database.message.user_exist";
@@ -315,7 +317,7 @@ public class ImportDatabaseUserService extends CSVReaderService
                     }
                     catch( Exception e )
                     {
-                        AppLogService.error( e.getMessage( ), e );
+                        LOGGER.error( e.getMessage( ), e );
 
                         String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_IMPORTING_ATTRIBUTES, locale );
                         CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strErrorMessage );

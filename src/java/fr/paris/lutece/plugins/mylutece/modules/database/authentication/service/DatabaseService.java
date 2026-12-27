@@ -93,7 +93,8 @@ import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.DatabaseTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.BeanUtils;
 import fr.paris.lutece.portal.service.util.RemovalListenerService;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
@@ -112,6 +113,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Named( "mylutece-database.databaseService" )
 public class DatabaseService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     // CONSTANTS
     private static final String AMPERSAND = "&";
@@ -184,7 +186,7 @@ public class DatabaseService
         }
         else
         {
-            AppLogService.error( "BaseAuthentication not found, please check the CDI bean mylutece-database.authentication" );
+            LOGGER.error( "BaseAuthentication not found, please check the CDI bean mylutece-database.authentication" );
         }
     }
 

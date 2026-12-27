@@ -50,7 +50,8 @@ import fr.paris.lutece.plugins.mylutece.service.IAnonymizationService;
 import fr.paris.lutece.plugins.mylutece.service.MyLutecePlugin;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.util.sql.TransactionManager;
@@ -65,6 +66,7 @@ import jakarta.inject.Named;
 @Named( "mylutece-database.databaseAnonymizationService" )
 public class DatabaseAnonymizationService implements IAnonymizationService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // PARAMETERS
     private static final String PARAMETER_LOGIN = "login";
     private static final String PARAMETER_EMAIL = "email";
@@ -197,7 +199,7 @@ public class DatabaseAnonymizationService implements IAnonymizationService
             }
         }
 
-        AppLogService.error( "mylutece-database: the user {} is not anonymized, its anonymized login is already the login of another user; the user is left unchanged",
+        LOGGER.error( "mylutece-database: the user {} is not anonymized, its anonymized login is already the login of another user; the user is left unchanged",
                 user.getUserId( ) );
 
         return false;
