@@ -12,6 +12,10 @@
 					users stored in a table in the database.
 				</p>
 			</subsection>
-		</section>
+		    <subsection name="Logs">
+                <p>Each class has its own logger, whose name is the full name of the class: the messages of the plugin are on <code>fr.paris.lutece.plugins.mylutece.modules.database</code> and below (they were written on <code>lutece.application</code>). The level is the one of <code>fr.paris.lutece</code> in the <code>log4j2.xml</code> of the core (<code>info</code>). On a site with Open Liberty that declares it, the environment variable <code>LUTECE_TRACE_EXTRA=fr.paris.lutece.plugins.mylutece.modules.database.*=fine</code> gives the <code>debug</code> messages of this plugin only.</p>
+                <p>The logger <code>lutece.security</code> has a <code>warn</code> line with the number of refused logins (the 1st, 10th, 100th time and at least every 15 minutes) and one when a login is locked, with the id of the user. What was typed is never written; each refused login is in the table of the connections.</p>
+            </subsection>
+        </section>
 	</body>
 </document>

@@ -33,6 +33,13 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.apache.logging.log4j.core.config.Property;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.LogManager;
 import jakarta.enterprise.inject.spi.CDI;
 import java.security.SecureRandom;
 
@@ -272,5 +279,62 @@ public class BaseAuthenticationLockTest extends LuteceTestCase
         item.setCode( strKey );
         item.setName( strValue );
         CDI.current( ).select( IDatabaseUserParameterService.class ).get( ).update( item, _plugin );
+    }
+
+    /**
+     * The failure that locks a login is written in the security log with the id of the user, never what was typed
+     */
+    @Test
+    public void testTheLockIsWrittenWithTheIdOfTheUserOnly( ) throws Exception
+    {
+        String strIp = "10." + new SecureRandom( ).nextInt( 200 ) + "." + new SecureRandom( ).nextInt( 200 ) + ".9";
+        addFailures( strIp, _user.getLogin( ), 2 );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.setRemoteAddr( strIp );
+
+        List<String> listLines = capture( "lutece.security", ( ) -> {
+            try
+            {
+                CDI.current( ).select( BaseAuthentication.class ).get( ).processLogin( _user.getLogin( ), "junitwrongpassword", request );
+                fail( "the password is wrong" );
+            }
+            catch( FailedLoginException e )
+            {
+                // expected
+            }
+        } );
+
+        assertTrue( listLines.contains( "WARN Front office login locked for 10 minute(s) after 3 failed logins: user " + _user.getUserId( ) ), listLines.toString( ) );
+        assertTrue( listLines.stream( ).noneMatch( line -> line.contains( _user.getLogin( ) ) || line.contains( "junitwrongpassword" ) ), listLines.toString( ) );
+    }
+
+    private static List<String> capture( String strLogger, ThrowingRunnable action ) throws Exception
+    {
+        List<String> listLines = new ArrayList<>( );
+        AbstractAppender appender = new AbstractAppender( "junit-capture", null, null, true, Property.EMPTY_ARRAY )
+        {
+            @Override
+            public void append( LogEvent event )
+            {
+                listLines.add( event.getLevel( ) + " " + event.getMessage( ).getFormattedMessage( ) + ( event.getThrown( ) == null ? "" : " " + event.getThrown( ) ) );
+            }
+        };
+        appender.start( );
+        Logger logger = (Logger) LogManager.getLogger( strLogger );
+        logger.addAppender( appender );
+        try
+        {
+            action.run( );
+        }
+        finally
+        {
+            logger.removeAppender( appender );
+        }
+        return listLines;
+    }
+
+    private interface ThrowingRunnable
+    {
+        void run( ) throws Exception;
     }
 }

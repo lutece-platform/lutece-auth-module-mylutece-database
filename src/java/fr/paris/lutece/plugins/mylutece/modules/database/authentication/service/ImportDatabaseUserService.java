@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.service;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -317,7 +318,8 @@ public class ImportDatabaseUserService extends CSVReaderService
                     }
                     catch( Exception e )
                     {
-                        LOGGER.error( e.getMessage( ), e );
+                        // the message of the exception may hold the data of the line
+                        LOGGER.error( "Import of the users, line {}: an attribute is not saved: {}", nLineNumber, RepeatedErrorLog.describe( e ) );
 
                         String strErrorMessage = I18nService.getLocalizedString( MESSAGE_ERROR_IMPORTING_ATTRIBUTES, locale );
                         CSVMessageDescriptor error = new CSVMessageDescriptor( CSVMessageLevel.ERROR, nLineNumber, strErrorMessage );

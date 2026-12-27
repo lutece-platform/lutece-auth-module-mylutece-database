@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -111,6 +112,8 @@ import jakarta.servlet.http.HttpServletRequest;
 public class BaseAuthentication extends PortalAuthentication
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final Logger SECURITY_LOGGER = LogManager.getLogger( "lutece.security" );
+    private static final RepeatedErrorLog REFUSED_LOGINS = new RepeatedErrorLog( SECURITY_LOGGER );
     // //////////////////////////////////////////////////////////////////////////////////////////////
     // Constants
 
@@ -294,7 +297,9 @@ public class BaseAuthentication extends PortalAuthentication
         // Unable to find the user
         if ( ( user == null ) || !databaseService.isUserActive( strUserName, plugin ) )
         {
-            LOGGER.info( "Unable to find user in the database : {}", strUserName );
+            // never what was typed: it may be a password
+            LOGGER.debug( "Login refused: unknown or inactive user" );
+            logRefusedLogin( );
 
             if ( bEnableCaptchaAfterFailure )
             {
@@ -309,11 +314,14 @@ public class BaseAuthentication extends PortalAuthentication
         // Check password
         if ( !databaseService.checkPassword( strUserName, strUserPassword, plugin ) )
         {
-            LOGGER.info( "User login : Incorrect login or password : {}", strUserName );
+            LOGGER.debug( "Login refused: incorrect password" );
+            logRefusedLogin( );
 
             // This failure locks the login: the user can be sent the link that unlocks it (sent once, as the refusals of the lock are not logged)
             if ( ( nMaxFailed > 0 ) && ( nIntervalMinutes > 0 ) && ( nNbFailed + 1 == nMaxFailed ) )
             {
+                SECURITY_LOGGER.warn( "Front office login locked for {} minute(s) after {} failed logins: user {}", nIntervalMinutes, nMaxFailed,
+                        DatabaseHome.findUserIdFromLogin( strUserName, plugin ) );
                 ReferenceItem item = DatabaseUserParameterHome.findByKey( PARAMETER_ENABLE_UNBLOCK_IP, plugin );
 
                 if ( ( item != null ) && item.isChecked( ) )
@@ -723,5 +731,13 @@ public class BaseAuthentication extends PortalAuthentication
                     user.setUserInfo( String.valueOf( attribute.getTitle( ) ), StringUtils.EMPTY );
                 }
         }
+    }
+
+    /**
+     * Counts the refused logins in the security log, never the login typed: each of them is kept in the table of the connections
+     */
+    private static void logRefusedLogin( )
+    {
+        REFUSED_LOGINS.warnWithoutException( "login", "Front office login refused", new FailedLoginException( ) );
     }
 }
