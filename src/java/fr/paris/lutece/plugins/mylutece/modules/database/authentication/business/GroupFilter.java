@@ -169,7 +169,7 @@ public class GroupFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "The encoding of the site is not supported, the filter of the groups is lost", e );
         }
     }
 
@@ -192,7 +192,7 @@ public class GroupFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "The encoding of the site is not supported, the filter of the groups is lost", e );
         }
 
         return sbUrlAttributes.toString( );

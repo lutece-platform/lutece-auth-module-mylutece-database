@@ -227,7 +227,7 @@ public class DatabaseUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "The encoding of the site is not supported, the filter of the users is lost", e );
         }
     }
 
@@ -254,7 +254,7 @@ public class DatabaseUserFilter implements Serializable
         }
         catch( UnsupportedEncodingException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "The encoding of the site is not supported, the filter of the users is lost", e );
         }
 
         return sbUrlAttributes.toString( );
