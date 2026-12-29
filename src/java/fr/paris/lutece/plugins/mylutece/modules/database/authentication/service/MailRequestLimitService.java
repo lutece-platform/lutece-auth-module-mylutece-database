@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication.service;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -107,6 +108,8 @@ public class MailRequestLimitService
         if ( ( ( _nMaxPerEmail > 0 ) && ( _dao.countSince( strEmailSubject, dateBegin, plugin ) >= _nMaxPerEmail ) )
                 || ( ( _nMaxPerIp > 0 ) && ( _dao.countSince( strIpSubject, dateBegin, plugin ) >= _nMaxPerIp ) ) )
         {
+            // the visitor sees the same page as for a request that is served
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LIMIT_REACHED, SecurityRefusalLog.REASON_TOO_MANY_REQUESTS, null, request, "lost_password_or_login" );
             return false;
         }
 

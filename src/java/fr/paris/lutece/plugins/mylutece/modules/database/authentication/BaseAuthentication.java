@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.mylutece.modules.database.authentication;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ public class BaseAuthentication extends PortalAuthentication
 {
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final Logger SECURITY_LOGGER = LogManager.getLogger( "lutece.security" );
-    private static final RepeatedErrorLog REFUSED_LOGINS = new RepeatedErrorLog( SECURITY_LOGGER );
+    private static final RepeatedErrorLog UNLOCK_ERRORS = new RepeatedErrorLog( LOGGER );
     // //////////////////////////////////////////////////////////////////////////////////////////////
     // Constants
 
@@ -254,6 +255,7 @@ public class BaseAuthentication extends PortalAuthentication
         Locale locale = request.getLocale( );
 
         int nNbFailed = 0;
+        int nNbFailedIp = 0;
 
         if ( ( ( nMaxFailed > 0 ) || ( nMaxFailedIp > 0 ) || ( nMaxFailedCaptcha > 0 ) ) && ( nIntervalMinutes > 0 ) )
         {
@@ -261,7 +263,7 @@ public class BaseAuthentication extends PortalAuthentication
             // (proxy, NAT) are not refused. A separate, higher threshold of failures from one address, whatever the logins, locks the
             // address against password spraying. Both last until the failures are older than the interval.
             nNbFailed = StringUtils.isBlank( strUserName ) ? 0 : ConnectionLogHome.getLoginErrorsByLogin( connectionLog, nIntervalMinutes, pluginMyLutece );
-            int nNbFailedIp = ( nMaxFailedIp > 0 ) ? ConnectionLogHome.getLoginErrors( connectionLog, nIntervalMinutes, pluginMyLutece ) : 0;
+            nNbFailedIp = ( nMaxFailedIp > 0 ) ? ConnectionLogHome.getLoginErrors( connectionLog, nIntervalMinutes, pluginMyLutece ) : 0;
 
             if ( ( nMaxFailedCaptcha > 0 ) && ( nNbFailed >= nMaxFailedCaptcha ) )
             {
@@ -297,9 +299,9 @@ public class BaseAuthentication extends PortalAuthentication
         // Unable to find the user
         if ( ( user == null ) || !databaseService.isUserActive( strUserName, plugin ) )
         {
-            // never what was typed: it may be a password
+            // never what was typed: it may be a password. The core writes the refusal
             LOGGER.debug( "Login refused: unknown or inactive user" );
-            logRefusedLogin( );
+            logAddressLock( nMaxFailedIp, nNbFailedIp, nIntervalMinutes, request );
 
             if ( bEnableCaptchaAfterFailure )
             {
@@ -315,7 +317,7 @@ public class BaseAuthentication extends PortalAuthentication
         if ( !databaseService.checkPassword( strUserName, strUserPassword, plugin ) )
         {
             LOGGER.debug( "Login refused: incorrect password" );
-            logRefusedLogin( );
+            logAddressLock( nMaxFailedIp, nNbFailedIp, nIntervalMinutes, request );
 
             // This failure locks the login: the user can be sent the link that unlocks it (sent once, as the refusals of the lock are not logged)
             if ( ( nMaxFailed > 0 ) && ( nIntervalMinutes > 0 ) && ( nNbFailed + 1 == nMaxFailed ) )
@@ -662,6 +664,11 @@ public class BaseAuthentication extends PortalAuthentication
         // The unlock link carries a key: no mail when no trusted base url is configured (never the host of the request)
         String strLink = SecurityUtils.buildResetConnectionLogUrl( nIntervalMinutes, request );
 
+        if ( strLink == null )
+        {
+            UNLOCK_ERRORS.warnWithoutException( "url", "The link that unlocks a login is not sent: no trusted base url is configured" );
+        }
+
         if ( ( nIdUser > 0 ) && ( strLink != null ) )
         {
             ReferenceItem referenceItem = DatabaseUserParameterHome.findByKey( PARAMETER_UNBLOCK_USER_MAIL_SENDER, plugin );
@@ -734,10 +741,13 @@ public class BaseAuthentication extends PortalAuthentication
     }
 
     /**
-     * Counts the refused logins in the security log, never the login typed: each of them is kept in the table of the connections
+     * Tells once that the failed logins of an address reach the number that locks it
      */
-    private static void logRefusedLogin( )
+    private static void logAddressLock( int nMaxFailedIp, int nNbFailedIp, int nIntervalMinutes, HttpServletRequest request )
     {
-        REFUSED_LOGINS.warnWithoutException( "login", "Front office login refused", new FailedLoginException( ) );
+        if ( ( nMaxFailedIp > 0 ) && ( nIntervalMinutes > 0 ) && ( nNbFailedIp + 1 == nMaxFailedIp ) )
+        {
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_LIMIT_REACHED, "address_locked", null, request, "front_office_login" );
+        }
     }
 }
