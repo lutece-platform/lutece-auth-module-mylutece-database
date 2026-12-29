@@ -127,6 +127,7 @@ public class BaseAuthenticationLockTest extends LuteceTestCase
         catch( FailedLoginException e )
         {
             assertEquals( Boolean.TRUE, request.getAttribute( ConnectionLog.ATTRIBUTE_LOGIN_LOCKED ), "the refusal is marked as a lock" );
+            assertEquals( "account_locked", request.getAttribute( "lutece.security.loginRefusalReason" ) );
         }
 
         // Another login from an address used by the failures is not locked: each address had 1 failure only
@@ -159,6 +160,7 @@ public class BaseAuthenticationLockTest extends LuteceTestCase
         catch( FailedLoginException e )
         {
             assertEquals( Boolean.TRUE, request.getAttribute( ConnectionLog.ATTRIBUTE_LOGIN_LOCKED ), "the refusal is marked as a lock" );
+            assertEquals( "account_locked", request.getAttribute( "lutece.security.loginRefusalReason" ) );
         }
 
         MockHttpServletRequest otherRequest = new MockHttpServletRequest( );
@@ -231,6 +233,7 @@ public class BaseAuthenticationLockTest extends LuteceTestCase
             catch( LoginException e )
             {
                 assertEquals( Boolean.TRUE, request.getAttribute( ConnectionLog.ATTRIBUTE_LOGIN_LOCKED ), "the refusal is marked as a lock" );
+            assertEquals( "account_locked", request.getAttribute( "lutece.security.loginRefusalReason" ) );
             }
         }
         finally

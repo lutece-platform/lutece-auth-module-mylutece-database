@@ -274,6 +274,8 @@ public class BaseAuthentication extends PortalAuthentication
             {
                 // A refusal of the lock is not a new failure: MyLuteceApp does not log it, so that the lock is not extended
                 request.setAttribute( ConnectionLog.ATTRIBUTE_LOGIN_LOCKED, Boolean.TRUE );
+                // the exception is the one of a wrong password: the security log of the core reads the reason here
+                request.setAttribute( SecurityRefusalLog.ATTRIBUTE_LOGIN_REASON, SecurityRefusalLog.REASON_ACCOUNT_LOCKED );
 
                 Object [ ] args = {
                         Integer.toString( nIntervalMinutes )
