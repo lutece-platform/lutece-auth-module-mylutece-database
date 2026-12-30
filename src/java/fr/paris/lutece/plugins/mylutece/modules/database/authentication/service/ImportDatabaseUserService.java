@@ -68,7 +68,6 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import jakarta.enterprise.inject.spi.CDI;
@@ -104,6 +103,9 @@ public class ImportDatabaseUserService extends CSVReaderService
 
     /**
      * {@inheritDoc}
+     *
+     * The base url is the public url of the site, chosen by the caller ({@code AppPathService.getProdUrl( request )}): it is used as it is in the mail
+     * sent to the created users. When it is empty, the mail has no link.
      */
     @Override
     protected List<CSVMessageDescriptor> readLineOfCSVFile( String [ ] strLineDataArray, int nLineNumber, Locale locale, String strBaseUrl )
@@ -187,7 +189,7 @@ public class ImportDatabaseUserService extends CSVReaderService
                 return listMessages;
             }
 
-            notifyUserAccountCreated( user, strPassword, locale, AppPathService.getProdUrl( strBaseUrl ) );
+            notifyUserAccountCreated( user, strPassword, locale, strBaseUrl );
         }
 
         // We remove old roles, groups and attributes of the user
@@ -428,11 +430,10 @@ public class ImportDatabaseUserService extends CSVReaderService
         String strEmailSubject = I18nService.getLocalizedString( MESSAGE_ACCOUNT_IMPORTED_MAIL_SUBJECT, new String [ ] {
                 strSiteName
         }, locale );
-        String strBaseURL = strProdUrl;
         Map<String, Object> model = new HashMap<>( );
         model.put( MARK_USER, user );
         model.put( MARK_SITE_NAME, strSiteName );
-        model.put( MARK_SITE_URL, MailService.getSiteUrl( strBaseURL, true ) );
+        model.put( MARK_SITE_URL, StringUtils.isBlank( strProdUrl ) ? StringUtils.EMPTY : MailService.getSiteUrl( strProdUrl, true ) );
         model.put( MARK_PASSWORD, strPassword );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_MAIL_USER_IMPORTED, locale, model );

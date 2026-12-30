@@ -1645,7 +1645,7 @@ public class DatabaseJspBean extends MVCAdminJspBean
             importDatabaseUserService.setUpdateExistingUsers( bUpdateUsers );
 
             List<CSVMessageDescriptor> listMessages = importDatabaseUserService.readCSVFile( fileItem, 0, false, false, bSkipFirstLine,
-                    AdminUserService.getLocale( request ), AppPathService.getBaseUrl( request ) );
+                    AdminUserService.getLocale( request ), AppPathService.getProdUrl( request ) );
 
             request.getSession( ).setAttribute( SESSION_IMPORT_USERS_LIST_MESSAGES, new ArrayList<>( listMessages ) );
 
