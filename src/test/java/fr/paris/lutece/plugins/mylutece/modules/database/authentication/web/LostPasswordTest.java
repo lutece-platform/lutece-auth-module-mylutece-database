@@ -70,8 +70,8 @@ public class LostPasswordTest extends LuteceTestCase
     private static final String BASE_URL = "http://localhost/lutece";
     private static final String PASSWORD = "Junit-Passw0rd!";
     private static final String TEMPLATE_KEY = "mylutece_database_mailLostPassword";
-    private static final String UPGRADE_SCRIPT = "src/sql/plugins/mylutece/modules/database/upgrade/update_db_mylutece_database-7.0.0-7.1.0.sql";
-    private static final String UPGRADE_CHANGESET = "-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev2.sql";
+    private static final String UPGRADE_SCRIPT = "src/sql/plugins/mylutece/modules/database/upgrade/update_db_mylutece_database-7.1.0-7.1.1.sql";
+    private static final String UPGRADE_CHANGESET = "-- changeset mylutece-database:update_db_mylutece_database-7.1.0-7.1.1.sql-rev1.sql";
     private static final String UUID_V4 = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 
     @Inject

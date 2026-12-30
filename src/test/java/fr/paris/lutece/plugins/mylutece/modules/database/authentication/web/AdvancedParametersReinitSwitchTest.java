@@ -67,8 +67,8 @@ public class AdvancedParametersReinitSwitchTest extends LuteceTestCase
 {
     private static final String TEMPLATE = "webapp/WEB-INF/templates/admin/plugins/mylutece/modules/database/advanced_parameters.html";
     private static final String PARAMETER = "force_change_password_reinit";
-    private static final String UPGRADE_SCRIPT = "src/sql/plugins/mylutece/modules/database/upgrade/update_db_mylutece_database-7.0.0-7.1.0.sql";
-    private static final String UPGRADE_CHANGESET = "-- changeset mylutece-database:update_db_mylutece_database-7.0.0-7.1.0.sql-rev5.sql";
+    private static final String UPGRADE_SCRIPT = "src/sql/plugins/mylutece/modules/database/upgrade/update_db_mylutece_database-7.1.0-7.1.1.sql";
+    private static final String UPGRADE_CHANGESET = "-- changeset mylutece-database:update_db_mylutece_database-7.1.0-7.1.1.sql-rev4.sql";
     private static final String INIT_SCRIPT = "src/sql/plugins/mylutece/modules/database/plugin/init_db_mylutece_database.sql";
 
     @Inject

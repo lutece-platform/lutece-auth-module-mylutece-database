@@ -114,15 +114,15 @@ public final class LoginUniqueConstraintCheck
 
         if ( listGroups.isEmpty( ) )
         {
-            sbMessage.append( "No login is shared by several users: the upgrade script adds the constraint at the next start." );
+            sbMessage.append( "No login is shared by several users: run the SQL of the release note of 7.1.1 to add the constraint (the upgrade script tries it once)." );
         }
         else
         {
             sbMessage.append( listGroups.size( ) )
                     .append( " login(s) shared by several users (logins compared without case), identifiers (mylutece_database_user_id) per shared login: " )
                     .append( listGroups.stream( ).map( List::toString ).collect( Collectors.joining( " " ) ) )
-                    .append( ". Keep one user per login (delete or rename the others in the back office); the upgrade script adds the constraint "
-                            + "at the next start once no login is shared." );
+                    .append( ". Keep one user per login (delete or rename the others in the back office); then run the SQL of the "
+                            + "release note of 7.1.1 to add the constraint (the upgrade script tries it once)." );
         }
 
         return sbMessage.toString( );
